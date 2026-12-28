@@ -19,7 +19,7 @@ pub struct 石碣 {
     pub 楷書大字: &'static str,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub enum 器物名 {
     石窩,
     石灶,
@@ -90,6 +90,36 @@ impl<'洞> 瀑布簾帷<'洞> {
 
     pub fn 暗渠深度提示(&self) -> &'static str {
         self.洞天.鐵板橋.暗渠.水脈
+    }
+
+    pub fn 魔王劫奪家當(&mut self) -> Vec<洞中器物> {
+        let mut 被奪 = Vec::new();
+        let mut 餘下 = Vec::new();
+        for mut 物 in self.洞天.家當.drain(..) {
+            if matches!(物.名, 器物名::石盆 | 器物名::石碗) {
+                物.佔據者 = "混世魔王";
+                被奪.push(物);
+            } else {
+                餘下.push(物);
+            }
+        }
+        self.洞天.家當 = 餘下;
+        被奪
+    }
+
+    pub fn 歸還洞中家當(&mut self, mut 失物: Vec<洞中器物>) {
+        for 物 in &mut 失物 {
+            物.佔據者 = "花果山群猴";
+        }
+        self.洞天.家當.extend(失物);
+    }
+
+    pub fn 窺見家當一覽(&self) -> Vec<(&'static str, usize, &'static str)> {
+        self.洞天
+            .家當
+            .iter()
+            .map(|w| (w.名.漢字(), w.搬動次數, w.佔據者))
+            .collect()
     }
 }
 
@@ -255,12 +285,7 @@ pub fn 領眾再入<'洞, '身, '群>(
         }
         yield 再入節次::眾猴爭搶過橋;
 
-        let 歸屬 = 簾
-            .洞天
-            .家當
-            .iter()
-            .map(|w| (w.名.漢字(), w.搬動次數, w.佔據者))
-            .collect();
+        let 歸屬 = 簾.窺見家當一覽();
 
         let 雙證 = 兩度出入之證 {
             _洞: PhantomData,

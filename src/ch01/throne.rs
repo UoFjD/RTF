@@ -1,5 +1,115 @@
 use crate::ch01::oath::{猴眾成員, 眾猴拱伏};
-use crate::ch01::stone::{金光潛息, 石猴, 無名};
+use crate::ch01::stone::{毫毛小猴, 法名, 石猴, 金光潛息, 無名};
+
+pub struct 祖師問難 {
+    _密印: (),
+}
+
+impl 祖師問難 {
+    pub fn 登壇追問() -> Self {
+        Self { _密印: () }
+    }
+}
+
+pub struct 著衣裝束 {
+    pub 冠帽: &'static str,
+    pub 上衣: &'static str,
+    pub 腰絛: &'static str,
+    pub 足靴: &'static str,
+}
+
+pub struct 仙道本領 {
+    pub 口訣: &'static str,
+    pub 變化數: u8,
+    pub 觔斗里數: u32,
+    pub 毫毛數: u32,
+}
+
+pub struct 師門禁約 {
+    師承: &'static str,
+    許提起否: bool,
+}
+
+impl 師門禁約 {
+    pub fn 叮嚀禁言(師承: &'static str) -> Self {
+        Self {
+            師承,
+            許提起否: false,
+        }
+    }
+
+    pub fn 問起師承時口風(&self) -> &'static str {
+        if self.許提起否 {
+            self.師承
+        } else {
+            "自家會的"
+        }
+    }
+}
+
+pub struct 孫悟空<'生> {
+    pub 本體: 石猴<'生, 金光潛息, 法名>,
+    pub 裝束: 著衣裝束,
+    pub 本領: Option<仙道本領>,
+    pub 禁約: Option<師門禁約>,
+}
+
+impl<'生> 孫悟空<'生> {
+    pub fn 得名立身(本體: 石猴<'生, 金光潛息, 法名>, 裝束: 著衣裝束) -> Self {
+        Self {
+            本體,
+            裝束,
+            本領: None,
+            禁約: None,
+        }
+    }
+
+    pub fn 習成仙道(&mut self, 口訣: &'static str, 變化數: u8, 觔斗里數: u32, 毫毛數: u32) {
+        self.本領 = Some(仙道本領 {
+            口訣,
+            變化數,
+            觔斗里數,
+            毫毛數,
+        });
+    }
+
+    pub fn 變松樹<'a>(&'a mut self) -> 松樹幻相<'a, '生> {
+        let 變化數 = self.本領.as_ref().expect("尚未學變化之法").變化數;
+        assert_eq!(變化數, 72);
+        松樹幻相 { 本主: self }
+    }
+
+    pub fn 立師門禁約(&mut self, 師承: &'static str) {
+        assert!(self.本領.is_some(), "祖師乃於學會本領之後方立此戒");
+        self.禁約 = Some(師門禁約::叮嚀禁言(師承));
+    }
+
+    pub fn 使身外身法(&self, 數目: usize) -> Vec<毫毛小猴<'生>> {
+        assert!(self.本領.as_ref().is_some_and(|b| b.毫毛數 == 84_000));
+        self.本體.拔毫毛變小猴(數目)
+    }
+
+    pub fn 抖身收毫毛(&mut self, 毛猴: Vec<毫毛小猴<'生>>) -> usize {
+        self.本體.抖上身來(毛猴)
+    }
+}
+
+pub struct 松樹幻相<'a, '生> {
+    本主: &'a mut 孫悟空<'生>,
+}
+
+impl<'a, '生> 松樹幻相<'a, '生> {
+    pub fn 詩相(&self) -> [&'static str; 2] {
+        [
+            "鬱鬱含煙貫四時，凌雲直上秀貞姿。",
+            "全無一點妖猴像，盡是經霜耐雪枝。",
+        ]
+    }
+
+    pub fn 現了本相(self) -> &'a mut 孫悟空<'生> {
+        self.本主
+    }
+}
 
 pub trait 猴王<'生> {
     fn 稱號(&self) -> &'static str;
@@ -7,13 +117,14 @@ pub trait 猴王<'生> {
     fn 分派君臣佐使(&self, 群: &mut [猴眾成員]);
     fn 朝遊暮宿(&self) -> (&'static str, &'static str);
     fn 四時生涯(&self) -> [(&'static str, &'static str); 4];
+    fn 吐露本源(self, 問: &祖師問難) -> (石猴<'生, 金光潛息, 無名>, 眾猴拱伏<'生>);
 }
 
 mod 隱石 {
     use super::*;
 
     struct 隱石王座<'生> {
-        _內相: 石猴<'生, 金光潛息, 無名>,
+        內相: 石猴<'生, 金光潛息, 無名>,
         拱伏: 眾猴拱伏<'生>,
     }
 
@@ -45,6 +156,10 @@ mod 隱石 {
                 ("冬", "覓黃精度歲華"),
             ]
         }
+
+        fn 吐露本源(self, _問: &祖師問難) -> (石猴<'生, 金光潛息, 無名>, 眾猴拱伏<'生>) {
+            (self.內相, self.拱伏)
+        }
     }
 
     pub type 美猴王<'生> = impl 猴王<'生>;
@@ -55,7 +170,7 @@ mod 隱石 {
         拱伏: 眾猴拱伏<'生>,
     ) -> 美猴王<'生> {
         隱石王座 {
-            _內相: 石猿,
+            內相: 石猿,
             拱伏,
         }
     }

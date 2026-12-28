@@ -11,6 +11,11 @@ pub struct 猴眾成員 {
     pub 職司: &'static str,
 }
 
+pub struct 被擄子姪<'群> {
+    _群: PhantomData<fn(&'群 ()) -> &'群 ()>,
+    pub 成員: 猴眾成員,
+}
+
 pub struct 花果山群猴<'群> {
     pub 群印: 靈根印<'群>,
     pub 成員: Vec<猴眾成員>,
@@ -50,6 +55,34 @@ impl<'群> 花果山群猴<'群> {
 
     pub fn 是否力倦神疲(&self) -> bool {
         self.成員.iter().all(|m| m.精力 == 0)
+    }
+
+    pub fn 通背猿猴在列(&self) -> Option<&猴眾成員> {
+        self.成員.iter().find(|m| m.類屬 == "通背猿猴")
+    }
+
+    pub fn 被魔王攝去子姪(&mut self) -> Vec<被擄子姪<'群>> {
+        let mut 被攝 = Vec::new();
+        let mut 留守 = Vec::new();
+        for m in self.成員.drain(..) {
+            if m.齒歲 < 30 {
+                被攝.push(被擄子姪 {
+                    _群: PhantomData,
+                    成員: m,
+                });
+            } else {
+                留守.push(m);
+            }
+        }
+        self.成員 = 留守;
+        被攝
+    }
+
+    pub fn 救回子姪(&mut self, 歸來: Vec<被擄子姪<'群>>) {
+        for z in 歸來 {
+            self.成員.push(z.成員);
+        }
+        self.成員.sort_by_key(|a| std::cmp::Reverse(a.齒歲));
     }
 
     pub fn 連呼立約<'約>(&self) -> 待應之約<'約, '群> {
