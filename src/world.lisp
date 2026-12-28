@@ -1,18 +1,19 @@
-;;;; world.lisp — 人物、器物、方法表偏见与闭包旧事
+;;;; world.lisp — 人物、器物与旧事
 
 (in-package #:honglou)
 
 ;;; ---------- 类定义 ----------
 
 (defclass 世人 ()
-  ((名讳 :initarg :名讳 :accessor 名讳) ; 未得名者不设初值，使之实为 unbound
+  ((名讳 :initarg :名讳 :accessor 名讳)
    (表字 :initarg :表字 :initform nil :accessor 表字)
    (别号 :initarg :别号 :initform nil :accessor 别号)
    (身份 :initarg :身份 :initform "" :accessor 身份)
    (住处 :initarg :住处 :initform "" :accessor 住处)
    (银两 :initarg :银两 :initform 0 :accessor 银两)
    (衣物 :initarg :衣物 :initform nil :accessor 衣物)
-   (案头 :initarg :案头 :initform nil :accessor 案头)))
+   (案头 :initarg :案头 :initform nil :accessor 案头)
+   (所读书目 :initarg :所读书目 :initform nil :accessor 所读书目)))
 
 (defclass 婢女 (世人)
   ((主家 :initarg :主家 :initform nil :accessor 主家)
@@ -32,7 +33,8 @@
 (defclass 通灵玉 ()
   ((正面 :initarg :正面 :initform "通靈寶玉" :reader 正面)
    (背面封存 :initarg :背面封存 :reader 背面封存)
-   (如今所在 :initarg :如今所在 :initform nil :accessor 如今所在)))
+   (如今所在 :initarg :如今所在 :initform nil :accessor 如今所在)
+   (经手人 :initarg :经手人 :initform nil :accessor 经手人)))
 
 (defclass 梦中记 ()
   ((所梦之人 :initarg :所梦之人 :reader 所梦之人)
@@ -75,7 +77,7 @@
   (print-unreadable-object (obj stream :type t :identity t)
     (format stream "~A" (题名 obj))))
 
-;;; ---------- 全局活物 ----------
+;;; ---------- 全局人物与器物 ----------
 
 (defparameter *甄士隐* nil)
 (defparameter *封氏* nil)
@@ -90,6 +92,19 @@
 (defparameter *林如海* nil)
 (defparameter *林黛玉* nil)
 
+(defparameter *贾母* nil)
+(defparameter *邢夫人* nil)
+(defparameter *王夫人* nil)
+(defparameter *王熙凤* nil)
+(defparameter *贾政* nil)
+(defparameter *贾宝玉* nil)
+(defparameter *迎春* nil)
+(defparameter *探春* nil)
+(defparameter *惜春* nil)
+(defparameter *袭人* nil)
+(defparameter *鹦哥* nil)
+(defparameter *雪雁* nil)
+
 (defparameter *通灵宝玉* nil)
 (defparameter *太虚幻境牌坊* "假作眞時眞亦假　無爲有處有還無")
 (defparameter *智通寺联* "身後有餘忘縮手　眼前無路想囘頭")
@@ -103,6 +118,8 @@
 (defparameter *五鼓留话* nil)
 (defparameter *案头荐书* nil)
 (defparameter *葫芦庙油锅* nil)
+(defparameter *昨夜传唤封肃* nil)
+(defparameter *黛玉听见贾母言读字* nil)
 
 (defparameter *雨村窗前特例方法* nil)
 
@@ -120,14 +137,14 @@
       (名讳 人)
       (format nil "无名~A" (身份 人))))
 
-(defun 替她取名 (人 新名 &optional (来由 "读者翻账时所起"))
-  "替尚未定名的人补上名讳。若不另行告知外人，外人仍无从得知。"
+(defun 替她取名 (人 新名 &optional (来由 nil))
+  "替尚未定名的人补上名讳。若不另行相告，外人仍无从得知。"
   (declare (ignore 来由))
   (setf (名讳 人) 新名)
   (when (typep 人 '婢女)
     (pushnew *甄士隐* (知晓者 人))
     (pushnew *封氏* (知晓者 人))
-    (pushnew *封肃* (知晓者 人)))
+    (when *封肃* (pushnew *封肃* (知晓者 人))))
   新名)
 
 (defun 告知 (听者 当事人)
@@ -141,7 +158,7 @@
   (名讳 当事人))
 
 (defgeneric 问名 (人)
-  (:documentation "向一人询问名讳。若此刻尚无名姓，则以原生条件引你亲裁。"))
+  (:documentation "向一人询问名讳。"))
 
 (defmethod 问名 ((人 世人))
   (if (slot-boundp 人 '名讳)
@@ -155,12 +172,12 @@
                          (finish-output *query-io*)
                          (let ((v (read *query-io*)))
                            (list (if (symbolp v) (symbol-name v) (princ-to-string v)))))
-          (替她取名 人 新名 "答未名之问时所拟"))
+          (替她取名 人 新名))
         (暂且不问 ()
-          :report "仍照第一回旧样，且作无名丫鬟"
+          :report "且作无名丫鬟"
           :未名))))
 
-;;; ---------- 通用函数：如何看取（方法表即雨村的偏见） ----------
+;;; ---------- 通用函数：如何看取 ----------
 
 (defgeneric 如何看取 (观者 对方)
   (:documentation "一人眼中，另一人是何等人物。"))
@@ -175,14 +192,13 @@
   (format nil "这是~A的夫人。" (称呼字面 (夫家 对方))))
 
 (defun 铭记窗前一眼 (雨村 丫鬟 回头数)
-  "雨村在窗内见丫鬟回头，将这份偏见直接写进 #'如何看取 的方法表。"
+  "雨村见丫鬟回头，以 EQL 特例写进 #'如何看取。"
   (let* ((gf #'如何看取)
          (specs (list (sb-mop:intern-eql-specializer 雨村)
                       (sb-mop:intern-eql-specializer 丫鬟)))
          (旧 (find-method gf nil specs nil)))
     (when 旧
       (remove-method gf 旧))
-    ;; 方法体内的词法闭包自己留着当晚所见，不另抄一本账
     (let* ((当时在场 "姑苏仁清巷甄士隐书房")
            (当时名分 (if (slot-boundp 丫鬟 '名讳) (名讳 丫鬟) "尚无名姓的掐花丫鬟"))
            (fn (compile nil
@@ -200,7 +216,6 @@
       (setf *雨村窗前特例方法* meth))))
 
 (defun 认出窗前人否 (雨村 女子)
-  "轿过门首或官堂再见时，真的按 #'如何看取 方法表里的现况来分辨。"
   (multiple-value-bind (说法 识记)
       (如何看取 雨村 女子)
     (values (eq 识记 :雨村窗前知己之识) 说法)))
@@ -208,10 +223,8 @@
 ;;; ---------- 婢女扶正时的 CLOS 类变迁 ----------
 
 (defmethod update-instance-for-different-class :after ((旧 婢女) (新 正室夫人) &key)
-  (let ((旧瞥 (昔年一瞥 旧))
-        (旧知 (知晓者 旧)))
-    (setf (前身来历 新) 旧瞥
-          (知晓者 新) 旧知)))
+  (setf (前身来历 新) (昔年一瞥 旧)
+        (知晓者 新) (知晓者 旧)))
 
 ;;; ---------- 通灵宝玉、太虚幻境、梦记半失 ----------
 
@@ -223,11 +236,21 @@
                    :正面 正面大字
                    :背面封存 (lambda (&key 破封)
                                (if 破封
-                                   (values 背面小字 "第八回薛姨妈处方得与宝钗莺儿同览，第一回世人未及细看。")
+                                   (values 背面小字 "第八回薛姨妈处方得全览。")
                                    (throw '强夺而去 '太虚幻境))))))
 
+(defun 玉转手至 (玉 新主 &optional 经手名)
+  (setf (如今所在 玉) 新主)
+  (setf (经手人 玉)
+        (append (经手人 玉)
+                (list (or 经手名
+                          (cond
+                            ((typep 新主 '世人) (称呼字面 新主))
+                            ((typep 新主 '仙真) (名号 新主))
+                            (t 新主)))))))
+
 (defgeneric 细看宝玉 (观者 玉)
-  (:documentation "观者取通灵宝玉端详。先看正面，再欲看背面时自有因果。"))
+  (:documentation "观者取通灵宝玉端详。"))
 
 (defmethod 细看宝玉 ((观者 世人) (玉 通灵玉))
   (let ((正 (正面 玉)))
@@ -235,7 +258,6 @@
     正))
 
 (defun 揭封窥玉 (&optional (玉 *通灵宝玉*))
-  "站在局外或调试台前强开玉背封印，看那第一回被夺走未及看全的小字。"
   (multiple-value-bind (小字 注)
       (funcall (背面封存 玉) :破封 t)
     (format t "~&正面：~A~%背面小字：~{~A~^　／　~}~%（注：~A）~%"
@@ -243,7 +265,6 @@
     小字))
 
 (defun 遗忘半数梦记 (士隐 梦记)
-  "一声霹雳惊醒：unwind-protect 清理体里，把士隐方才入梦所记抹去一半。"
   (declare (ignore 士隐))
   (let ((全记 (犹记 梦记)))
     (setf (犹记 梦记)
@@ -255,7 +276,29 @@
                 when (member (car item) '(:灵河绛珠还泪 :神瑛侍者 :背面小字))
                   collect (list (car item) "霹雳一声，忘于半途，唯隐约记得似乎曾有此事。")))))
 
-;;; ---------- 封存已出口之辞（闭包快照，免受后世改稿污染） ----------
+;;; ---------- 黛玉答读书 ----------
+
+(defgeneric 答读书 (人 问者)
+  (:documentation "他人问及读书时，当事人当下如何作答。"))
+
+(defmethod 答读书 ((人 世人) 问者)
+  (declare (ignore 问者))
+  (if (所读书目 人)
+      (format nil "刚念了~{~A~^、~}。" (所读书目 人))
+      "不过认几个字罢了。"))
+
+(defmethod 答读书 ((人 (eql nil)) 问者)
+  (declare (ignore 问者))
+  "尚无人答。")
+
+(defmethod 答读书 :around ((人 世人) 问者)
+  (if (and (eq 人 *林黛玉*)
+           *黛玉听见贾母言读字*
+           (eq 问者 *贾宝玉*))
+      "不曾读书，只上了一年学，些须认得几个字。"
+      (call-next-method)))
+
+;;; ---------- 封存已出口之辞 ----------
 
 (defun 封存诗笺 (题名 诗句 吟者 当时所念之人 来历说明)
   (let ((当时身份 (if (typep 吟者 '仙真)
@@ -294,7 +337,7 @@
                                              :携走物事 当时衣银))))))
 
 (defgeneric 重读 (物)
-  (:documentation "重新打开当时落墨或托付的话，听听它原来怎么说。"))
+  (:documentation "重读当年留下的诗笺或口信。"))
 
 (defmethod 重读 ((物 诗笺))
   (let ((诗 (funcall (吟诵闭包 物)))
@@ -313,10 +356,10 @@
             话 来历)
     话))
 
-;;; ---------- 此刻再开口（与封存旧辞对照） ----------
+;;; ---------- 此刻再开口 ----------
 
 (defgeneric 谈及 (说者 所谈)
-  (:documentation "请此刻的某人再开口谈起另一人，且看与当时旧辞有何不同。"))
+  (:documentation "请此刻的某人再开口谈起另一人。"))
 
 (defmethod 谈及 ((说者 世人) (所谈 世人))
   (format nil "~A此刻提起，只道是~A。"
@@ -336,12 +379,12 @@
           (format nil "雨村拈须笑道：「你是说~A？那日窗前偶逢，我早知她是个巨眼英豪。」"
                   (名讳 所谈)))
          (偏见尚在
-          (format nil "雨村低吟道：「尚不知那甄家丫鬟姓字，只记得窗外曾回顾我，真风尘知己也。」~A"
-                  (if (slot-boundp 所谈 '名讳)
-                      "（注：读者账本里虽已替她取了名，雨村此刻却并无从得知。）"
-                      "")))
+          "雨村低吟道：「尚不知那甄家丫鬟姓字，只记得窗外曾回顾我，真风尘知己也。」")
+         (识得其名
+          (format nil "雨村略想了想，淡然道：「你是说~A么？不过甄家一个使唤丫头罢了，如今也不在念了。」"
+                  (名讳 所谈)))
          (t
-          (format nil "雨村略想了想，淡然道：「不过甄家一个使唤丫头罢了，倒记不真切了。」"))))
+          "雨村略想了想，淡然道：「不过甄家一个使唤丫头罢了，倒记不真切了。」")))
       (t (call-next-method)))))
 
 (defmethod 谈及 ((说者 世人) (所谈 正室夫人))
@@ -364,24 +407,27 @@
     (setf (衣物 受者) (append (衣物 受者) 拨出))))
 
 (defun 察看旧物 (对象)
-  "不看抄出来的账，直接察看人、物或闭包此时此地的真实模样。"
   (cond
     ((typep 对象 '世人)
      (format t "~&=== ~S ===~%" 对象)
      (format t "住处：~A　现存白银：~D两　衣物：~S~%"
              (住处 对象) (银两 对象) (衣物 对象))
+     (when (表字 对象)
+       (format t "表字：~A~%" (表字 对象)))
+     (when (所读书目 对象)
+       (format t "所读书目：~{~A~^、~}~%" (所读书目 对象)))
      (when (and (typep 对象 '婢女) (昔年一瞥 对象))
-       (format t "她自己的昔年一瞥：~S~%" (funcall (昔年一瞥 对象))))
+       (format t "昔年一瞥：~S~%" (funcall (昔年一瞥 对象))))
      (when (and (typep 对象 '正室夫人) (前身来历 对象))
-       (format t "她出阁前的昔年一瞥：~S~%" (funcall (前身来历 对象))))
+       (format t "出阁前昔年一瞥：~S~%" (funcall (前身来历 对象))))
      (when (案头 对象)
-       (format t "案头未了事：~S~%" (案头 对象))))
+       (format t "案头：~S~%" (案头 对象))))
     ((typep 对象 '梦中记)
      (format t "~&=== 午梦残记 ===~%犹记得：~%~{  - ~S~%~}已忘去：~%~{  - ~S~%~}"
              (犹记 对象) (已忘 对象)))
     ((typep 对象 '通灵玉)
-     (format t "~&=== 通灵宝玉 ===~%正面：~A~%如今所在：~A~%背面：~S（可试 (揭封窥玉)）~%"
-             (正面 对象) (如今所在 对象) (背面封存 对象)))
+     (format t "~&=== 通灵宝玉 ===~%正面：~A~%如今所在：~A~%经手人：~{~A~^ -> ~}~%背面：~S~%"
+             (正面 对象) (如今所在 对象) (经手人 对象) (背面封存 对象)))
     ((or (typep 对象 '诗笺) (typep 对象 '口信))
      (重读 对象))
     ((functionp 对象)
@@ -391,7 +437,6 @@
   (values))
 
 (defun 现况 ()
-  "将眼下仍在场中活着的人与旧物略指一二。"
   (format t "~&此刻场中人物（回次进度：~S）：~%" *已演至*)
   (format t "  *甄士隐*     ~S  (住处: ~A)~%" *甄士隐* (住处 *甄士隐*))
   (format t "  *英莲*       ~S  (住处: ~A)~%" *英莲* (住处 *英莲*))
@@ -402,9 +447,16 @@
   (when *冷子兴*
     (format t "  *冷子兴*     ~S~%" *冷子兴*))
   (when *林黛玉*
-    (format t "  *林黛玉*     ~S~%" *林黛玉*))
+    (format t "  *林黛玉*     ~S  (表字: ~A, 住处: ~A)~%"
+            *林黛玉* (or (表字 *林黛玉*) "无字") (住处 *林黛玉*)))
+  (when *贾宝玉*
+    (format t "  *贾宝玉*     ~S  (玉在手否: ~S)~%"
+            *贾宝玉* (eq (如今所在 *通灵宝玉*) *贾宝玉*)))
+  (when *袭人*
+    (format t "  *袭人*       ~S~%" *袭人*))
+  (when *鹦哥*
+    (format t "  *鹦哥*       ~S~%" *鹦哥*))
   (format t "~%手边旧物：*通灵宝玉* *士隐梦记* *僧人四句偈* *好了歌* *好了歌注* *中秋五律* *五鼓留话* *案头荐书* *葫芦庙油锅*~%")
-  (format t "可试：(察看旧物 *窗外丫鬟*)、(sb-mop:generic-function-methods #'如何看取)、(重读 *中秋五律*)、(揭封窥玉)~%")
   (values))
 
 ;;; ---------- 世面初开 ----------
@@ -416,6 +468,8 @@
     (setf *雨村窗前特例方法* nil))
 
   (setf *已演至* :未开卷
+        *昨夜传唤封肃* nil
+        *黛玉听见贾母言读字* nil
         *甄士隐*
         (make-instance '世人
                        :名讳 "甄费"
@@ -464,6 +518,18 @@
         *冷子兴* nil
         *林如海* nil
         *林黛玉* nil
+        *贾母* nil
+        *邢夫人* nil
+        *王夫人* nil
+        *王熙凤* nil
+        *贾政* nil
+        *贾宝玉* nil
+        *迎春* nil
+        *探春* nil
+        *惜春* nil
+        *袭人* nil
+        *鹦哥* nil
+        *雪雁* nil
         *通灵宝玉* (造通灵宝玉)
         *士隐梦记* (make-instance '梦中记 :所梦之人 *甄士隐*)
         *僧人四句偈* nil
@@ -476,5 +542,5 @@
         *案头荐书* nil
         *葫芦庙油锅* (list :所在 "仁清巷葫芦庙灶下" :状态 :尚凉))
 
-  (setf (如今所在 *通灵宝玉*) *茫茫大士*)
+  (玉转手至 *通灵宝玉* *茫茫大士* "青埂峰下茫茫大士")
   (push *通灵宝玉* (袖中物 *茫茫大士*)))
