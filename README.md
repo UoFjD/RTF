@@ -7,3 +7,31 @@
 [写法](POETICS.md) · [别部作品的短评](TASTE.md) · [头十回眉批](cues/001-010.md) · [原文索引](sources/chapters.tsv) · [底本与署名](sources/README.md)
 
 底本取自 RTF a560291 所收中文维基文库录文，索引只列本书。此为创作起点，需本机具备对应工具链或允许安装。
+
+## 试笔阅读与构建
+
+已有可执行文件 `./honglou` 时，最短阅读命令（纯正文走 stdout）：
+
+```bash
+./honglou
+```
+
+- 随行在 stderr 多看几句旁批，或兼看本次演出的 Lisp 现场实况：
+
+```bash
+./honglou -v
+./honglou -vv
+```
+
+- 读完直接留在方才那个活着的 SBCL 现场（或停在「梦玉」「窗外」「中秋」半截入场，看完输入 `(续演)` 接着演）：
+
+```bash
+./honglou --repl
+./honglou --stop 窗外
+```
+
+自行重新编译构建（使用项目内固定工具链或系统 SBCL）：
+
+```bash
+sbcl --noinform --non-interactive --load build.lisp
+```
