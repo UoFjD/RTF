@@ -13,7 +13,8 @@
    (银两 :initarg :银两 :initform 0 :accessor 银两)
    (衣物 :initarg :衣物 :initform nil :accessor 衣物)
    (案头 :initarg :案头 :initform nil :accessor 案头)
-   (所读书目 :initarg :所读书目 :initform nil :accessor 所读书目)))
+   (所读书目 :initarg :所读书目 :initform nil :accessor 所读书目)
+   (体貌记认 :initarg :体貌记认 :initform nil :accessor 体貌记认)))
 
 (defclass 婢女 (世人)
   ((主家 :initarg :主家 :initform nil :accessor 主家)
@@ -87,6 +88,7 @@
 (defparameter *茫茫大士* nil)
 (defparameter *渺渺真人* nil)
 (defparameter *葫芦庙和尚* nil)
+(defparameter *门子* nil)
 (defparameter *封肃* nil)
 (defparameter *冷子兴* nil)
 (defparameter *林如海* nil)
@@ -104,6 +106,10 @@
 (defparameter *袭人* nil)
 (defparameter *鹦哥* nil)
 (defparameter *雪雁* nil)
+(defparameter *李纨* nil)
+(defparameter *薛蟠* nil)
+(defparameter *薛宝钗* nil)
+(defparameter *薛姨妈* nil)
 
 (defparameter *通灵宝玉* nil)
 (defparameter *太虚幻境牌坊* "假作眞時眞亦假　無爲有處有還無")
@@ -119,9 +125,12 @@
 (defparameter *案头荐书* nil)
 (defparameter *葫芦庙油锅* nil)
 (defparameter *昨夜传唤封肃* nil)
-(defparameter *黛玉听见贾母言读字* nil)
+(defparameter *护官符* nil)
+(defparameter *葫芦案卷* nil)
 
 (defparameter *雨村窗前特例方法* nil)
+(defparameter *黛玉改口方法* nil)
+(defparameter *门子识英莲方法* nil)
 
 ;;; ---------- 条件与未名之问 ----------
 
@@ -177,7 +186,7 @@
           :report "且作无名丫鬟"
           :未名))))
 
-;;; ---------- 通用函数：如何看取 ----------
+;;; ---------- 通用函数：如何看取 与 认得否 ----------
 
 (defgeneric 如何看取 (观者 对方)
   (:documentation "一人眼中，另一人是何等人物。"))
@@ -219,6 +228,40 @@
   (multiple-value-bind (说法 识记)
       (如何看取 雨村 女子)
     (values (eq 识记 :雨村窗前知己之识) 说法)))
+
+(defgeneric 认得否 (观者 所见)
+  (:documentation "一人见着另一人时，可还认得他原有来历。"))
+
+(defmethod 认得否 ((观者 世人) (所见 世人))
+  (values nil (format nil "~A只当眼前是~A，并不知其旧日根脚。" (称呼字面 观者) (身份 所见))))
+
+(defun 记住眉心一点痣 (沙弥 女娃)
+  "在葫芦庙里天天哄他顽耍的沙弥，牢牢记住了英莲眉心一点米粒大胭脂痣。"
+  (let* ((gf #'认得否)
+         (specs (list (sb-mop:intern-eql-specializer 沙弥)
+                      (sb-mop:intern-eql-specializer 女娃)))
+         (旧 (find-method gf nil specs nil)))
+    (when 旧
+      (remove-method gf 旧))
+    (let* ((幼时住处 (住处 女娃))
+           (幼时生父 (称呼字面 *甄士隐*))
+           (记认特征 (体貌记认 女娃))
+           (fn (compile nil
+                        (lambda (args next-methods)
+                          (declare (ignore next-methods))
+                          (let ((女 (second args)))
+                            (if (and (体貌记认 女)
+                                     (string= (体貌记认 女) 记认特征))
+                                (values t
+                                        (format nil "他就是当日~A~A老爷的女儿，小名英莲的；眉心原有~A，纵隔七八年也认得！"
+                                                幼时住处 幼时生父 记认特征))
+                                (values nil "模样对不上当日那一点记认。"))))))
+           (meth (make-instance 'standard-method
+                                :lambda-list '(观者 所见)
+                                :specializers specs
+                                :function fn)))
+      (add-method gf meth)
+      (setf *门子识英莲方法* meth))))
 
 ;;; ---------- 婢女扶正时的 CLOS 类变迁 ----------
 
@@ -291,12 +334,24 @@
   (declare (ignore 问者))
   "尚无人答。")
 
-(defmethod 答读书 :around ((人 世人) 问者)
-  (if (and (eq 人 *林黛玉*)
-           *黛玉听见贾母言读字*
-           (eq 问者 *贾宝玉*))
-      "不曾读书，只上了一年学，些须认得几个字。"
-      (call-next-method)))
+(defun 黛玉改口认字 (黛玉)
+  "听见贾母说「不过认几个字罢了」之后，黛玉此后在荣府的口风便改了。"
+  (let* ((gf #'答读书)
+         (specs (list (sb-mop:intern-eql-specializer 黛玉)
+                      (find-class '世人)))
+         (旧 (find-method gf nil specs nil)))
+    (when 旧
+      (remove-method gf 旧))
+    (let* ((fn (compile nil
+                        (lambda (args next-methods)
+                          (declare (ignore args next-methods))
+                          "不曾读书，只上了一年学，些须认得几个字。")))
+           (meth (make-instance 'standard-method
+                                :lambda-list '(人 问者)
+                                :specializers specs
+                                :function fn)))
+      (add-method gf meth)
+      (setf *黛玉改口方法* meth))))
 
 ;;; ---------- 封存已出口之辞 ----------
 
@@ -414,6 +469,8 @@
              (住处 对象) (银两 对象) (衣物 对象))
      (when (表字 对象)
        (format t "表字：~A~%" (表字 对象)))
+     (when (体貌记认 对象)
+       (format t "记认：~A~%" (体貌记认 对象)))
      (when (所读书目 对象)
        (format t "所读书目：~{~A~^、~}~%" (所读书目 对象)))
      (when (and (typep 对象 '婢女) (昔年一瞥 对象))
@@ -442,34 +499,46 @@
   (format t "  *英莲*       ~S  (住处: ~A)~%" *英莲* (住处 *英莲*))
   (format t "  *窗外丫鬟*   ~S  (名讳已定否: ~S)~%"
           *窗外丫鬟* (slot-boundp *窗外丫鬟* '名讳))
-  (format t "  *贾雨村*     ~S  (银~D两, 衣~D套)~%"
-          *贾雨村* (银两 *贾雨村*) (length (衣物 *贾雨村*)))
-  (when *冷子兴*
-    (format t "  *冷子兴*     ~S~%" *冷子兴*))
+  (format t "  *贾雨村*     ~S  (银~D两, 住处: ~A)~%"
+          *贾雨村* (银两 *贾雨村*) (住处 *贾雨村*))
+  (when *门子*
+    (format t "  *门子*       ~S  (住处: ~A)~%" *门子* (住处 *门子*)))
   (when *林黛玉*
     (format t "  *林黛玉*     ~S  (表字: ~A, 住处: ~A)~%"
             *林黛玉* (or (表字 *林黛玉*) "无字") (住处 *林黛玉*)))
   (when *贾宝玉*
     (format t "  *贾宝玉*     ~S  (玉在手否: ~S)~%"
             *贾宝玉* (eq (如今所在 *通灵宝玉*) *贾宝玉*)))
-  (when *袭人*
-    (format t "  *袭人*       ~S~%" *袭人*))
-  (when *鹦哥*
-    (format t "  *鹦哥*       ~S~%" *鹦哥*))
-  (format t "~%手边旧物：*通灵宝玉* *士隐梦记* *僧人四句偈* *好了歌* *好了歌注* *中秋五律* *五鼓留话* *案头荐书* *葫芦庙油锅*~%")
+  (when *薛宝钗*
+    (format t "  *薛宝钗*     ~S  (住处: ~A)~%" *薛宝钗* (住处 *薛宝钗*)))
+  (when *薛蟠*
+    (format t "  *薛蟠*       ~S  (住处: ~A)~%" *薛蟠* (住处 *薛蟠*)))
+  (format t "~%手边旧物：*通灵宝玉* *士隐梦记* *僧人四句偈* *好了歌* *好了歌注* *中秋五律* *五鼓留话* *案头荐书* *葫芦庙油锅* *护官符* *葫芦案卷*~%")
   (values))
 
 ;;; ---------- 世面初开 ----------
 
-(defun 布置姑苏初场 ()
+(defun 清理旧时特例 ()
   (when (and *雨村窗前特例方法*
              (member *雨村窗前特例方法* (sb-mop:generic-function-methods #'如何看取)))
     (remove-method #'如何看取 *雨村窗前特例方法*)
     (setf *雨村窗前特例方法* nil))
+  (when (and *黛玉改口方法*
+             (member *黛玉改口方法* (sb-mop:generic-function-methods #'答读书)))
+    (remove-method #'答读书 *黛玉改口方法*)
+    (setf *黛玉改口方法* nil))
+  (when (and *门子识英莲方法*
+             (member *门子识英莲方法* (sb-mop:generic-function-methods #'认得否)))
+    (remove-method #'认得否 *门子识英莲方法*)
+    (setf *门子识英莲方法* nil)))
+
+(defun 布置姑苏初场 ()
+  (清理旧时特例)
 
   (setf *已演至* :未开卷
         *昨夜传唤封肃* nil
-        *黛玉听见贾母言读字* nil
+        *护官符* nil
+        *葫芦案卷* nil
         *甄士隐*
         (make-instance '世人
                        :名讳 "甄费"
@@ -487,7 +556,8 @@
         (make-instance '世人
                        :名讳 "英莲"
                        :身份 "士隐之女，年方三岁"
-                       :住处 "姑苏仁清巷甄宅")
+                       :住处 "姑苏仁清巷甄宅"
+                       :体貌记认 "米粒大一点胭脂痣")
         *窗外丫鬟*
         (make-instance '婢女
                        :身份 "甄家大丫鬟"
@@ -514,6 +584,10 @@
         (make-instance '仙真
                        :名号 "葫芦庙和尚"
                        :形貌 "寄居古庙的住持僧")
+        *门子*
+        (make-instance '世人
+                       :身份 "葫芦庙小沙弥"
+                       :住处 "姑苏仁清巷葫芦庙")
         *封肃* nil
         *冷子兴* nil
         *林如海* nil
@@ -530,6 +604,10 @@
         *袭人* nil
         *鹦哥* nil
         *雪雁* nil
+        *李纨* nil
+        *薛蟠* nil
+        *薛宝钗* nil
+        *薛姨妈* nil
         *通灵宝玉* (造通灵宝玉)
         *士隐梦记* (make-instance '梦中记 :所梦之人 *甄士隐*)
         *僧人四句偈* nil
@@ -542,5 +620,6 @@
         *案头荐书* nil
         *葫芦庙油锅* (list :所在 "仁清巷葫芦庙灶下" :状态 :尚凉))
 
+  (记住眉心一点痣 *门子* *英莲*)
   (玉转手至 *通灵宝玉* *茫茫大士* "青埂峰下茫茫大士")
   (push *通灵宝玉* (袖中物 *茫茫大士*)))

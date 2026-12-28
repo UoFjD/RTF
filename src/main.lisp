@@ -6,12 +6,12 @@
   (format t "《红楼梦》· Common Lisp（SBCL）~%")
   (format t "已成卷目：~A~%~%" *当前回次*)
   (format t "用法：~%")
-  (format t "  honglou                  连读第一至三回（stdout）~%")
-  (format t "  honglou 1 | 2 | 3        按回点读，亦可连写如 honglou 2 3~%")
+  (format t "  honglou                  连读第一至四回（stdout）~%")
+  (format t "  honglou 1 | 2 | 3 | 4    按回点读，亦可连写如 honglou 3 4~%")
   (format t "  honglou -v               随行读一点旁批（stderr）~%")
   (format t "  honglou -vv              兼看演出中的现场实况（stderr）~%")
   (format t "  honglou --repl           读完后留在方才那个 SBCL 现场~%")
-  (format t "  honglou --stop <节点>    演到半截停入 SBCL（梦玉、窗外、中秋、娇杏、冷子兴、问书、摔玉）~%")
+  (format t "  honglou --stop <节点>    演到半截停入 SBCL（梦玉、窗外、中秋、娇杏、冷子兴、问书、摔玉、葫芦案、梨香院）~%")
   (format t "  honglou -h | --help      显示本说明~%"))
 
 (defun 解析停顿点 (词)
@@ -23,7 +23,9 @@
     ((string= 词 "冷子兴") '冷子兴)
     ((string= 词 "问书") '问书)
     ((string= 词 "摔玉") '摔玉)
-    (t (format *error-output* "未认得停顿节点「~A」（可选：梦玉、窗外、中秋、娇杏、冷子兴、问书、摔玉）。~%" 词)
+    ((string= 词 "葫芦案") '葫芦案)
+    ((string= 词 "梨香院") '梨香院)
+    (t (format *error-output* "未认得停顿节点「~A」（可选：梦玉、窗外、中秋、娇杏、冷子兴、问书、摔玉、葫芦案、梨香院）。~%" 词)
        (sb-ext:exit :code 2))))
 
 (defun 解析回号 (词)
@@ -31,6 +33,7 @@
     ((string= 词 "1") 1)
     ((string= 词 "2") 2)
     ((string= 词 "3") 3)
+    ((string= 词 "4") 4)
     (t nil)))
 
 (defun main ()
@@ -62,7 +65,7 @@
                (t
                 (format *error-output* "未知参数：~A（试 --help）~%" arg)
                 (sb-ext:exit :code 2))))
-    (setf 点读表 (if 点读表 (nreverse 点读表) '(1 2 3))
+    (setf 点读表 (if 点读表 (nreverse 点读表) '(1 2 3 4))
           *喧哗度* 喧哗
           *停顿点* 停点
           *静默过场* nil
@@ -72,16 +75,18 @@
           (ecase 回号
             (1 (第一回 :重开天地 (eq *已演至* :未开卷)))
             (2 (第二回 :若未演前卷则补之 t))
-            (3 (第三回 :若未演前卷则补之 t))))
+            (3 (第三回 :若未演前卷则补之 t))
+            (4 (第四回 :若未演前卷则补之 t))))
       (sb-int:broken-pipe ()
         (sb-ext:exit :code 0)))
     (when 进repl
       (进原生态
        (format nil "—— 已演至 ~S，你仍留在方才那个现场（HONGLOU 包）。
-可试 (现况)、(察看旧物 *通灵宝玉*)、(重读 *中秋五律*)~A，或 (quit)。"
+可试 (现况)、(察看旧物 *英莲*)、(察看旧物 *通灵宝玉*)、(重读 *中秋五律*)~A，或 (quit)。"
                *已演至*
                (cond
                  ((eq *已演至* :第一回已讫) "、(续读第二回)")
                  ((eq *已演至* :第二回已讫) "、(续读第三回)")
+                 ((eq *已演至* :第三回已讫) "、(续读第四回)")
                  (t "")))))
     (sb-ext:exit :code 0)))
