@@ -1,0 +1,9 @@
+[package]
+name = "xiyouji"
+version = "0.1.0"
+edition = "2024"
+description = "以 Rust Nightly 寫《西遊記》"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

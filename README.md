@@ -7,3 +7,27 @@
 [写法](POETICS.md) · [别部作品的短评](TASTE.md) · [头十回眉批](cues/001-010.md) · [原文索引](sources/chapters.tsv) · [底本与署名](sources/README.md)
 
 底本取自 RTF a560291 所收中文维基文库录文，索引只列本书。此为创作起点，需本机具备对应工具链或允许安装。
+
+## 试读与构建
+
+已有发行程序时，在项目根目录直接读第一回选段（`sources/xiyouji.txt` 第 11–38 行）：
+
+```bash
+./xiyouji 1
+```
+
+加 `-v` 看旁批，`-vv` 看实际参与演出的类型与协程状态，`--raw` 追到本次构建产物：
+
+```bash
+./xiyouji 1 -v
+./xiyouji 1 -vv
+./xiyouji 1 --raw
+```
+
+从源码构建（需 Rust Nightly，本目录固定在 `.toolchain/bin/`）：
+
+```bash
+export PATH="$PWD/.toolchain/bin:$PATH"
+cargo build --release
+cp target/release/xiyouji ./xiyouji
+```
