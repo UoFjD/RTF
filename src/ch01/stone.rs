@@ -209,6 +209,8 @@ impl<'生> 石猴<'生, 金光潛息, 法名> {
             .collect()
     }
 
+    pub fn 收還一毛(&mut self, _毛: 毫毛小猴<'生>) {}
+
     pub fn 抖上身來(&mut self, 毛猴群: Vec<毫毛小猴<'生>>) -> usize {
         毛猴群.len()
     }

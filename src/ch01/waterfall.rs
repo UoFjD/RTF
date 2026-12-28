@@ -88,7 +88,7 @@ impl<'洞> 瀑布簾帷<'洞> {
         self.洞天.鐵板橋.橋下之水
     }
 
-    pub fn 暗渠深度提示(&self) -> &'static str {
+    pub fn 沿鐵板橋暗渠入海(&self) -> &'static str {
         self.洞天.鐵板橋.暗渠.水脈
     }
 
@@ -178,19 +178,6 @@ impl<'洞, '身> 源頭之證<'洞, '身> {
     }
 }
 
-pub struct 兩度出入之證<'洞, '身> {
-    _洞: PhantomData<fn(&'洞 ()) -> &'洞 ()>,
-    _身: PhantomData<fn(&'身 ()) -> &'身 ()>,
-    pub 往返次數: u8,
-    pub 碣文: &'static str,
-}
-
-pub struct 眾猴親見洞天<'洞, '群> {
-    _洞: PhantomData<fn(&'洞 ()) -> &'洞 ()>,
-    _群: PhantomData<fn(&'群 ()) -> &'群 ()>,
-    pub 碣文: &'static str,
-}
-
 pub struct 搬搶餘局 {
     pub 總搬動次數: usize,
     pub 器物歸屬: Vec<(&'static str, usize, &'static str)>,
@@ -243,16 +230,11 @@ pub struct 入洞猴隊<'a> {
 pub fn 領眾再入<'洞, '身, '群>(
     簾: &mut 瀑布簾帷<'洞>,
     身: 猿身<'身>,
-    前證: 源頭之證<'洞, '身>,
+    _前證: &源頭之證<'洞, '身>,
     _群印: &靈根印<'群>,
     猴隊: 入洞猴隊<'_>,
     mut 觀察: impl FnMut(&再入節次),
-) -> (
-    猿身<'身>,
-    兩度出入之證<'洞, '身>,
-    眾猴親見洞天<'洞, '群>,
-    搬搶餘局,
-) {
+) -> (猿身<'身>, 搬搶餘局) {
     let 領行 = #[coroutine] move || {
         let 護 = 不傷護身::護持(身);
         yield 再入節次::先登躍瀑;
@@ -286,25 +268,13 @@ pub fn 領眾再入<'洞, '身, '群>(
         yield 再入節次::眾猴爭搶過橋;
 
         let 歸屬 = 簾.窺見家當一覽();
-
-        let 雙證 = 兩度出入之證 {
-            _洞: PhantomData,
-            _身: PhantomData,
-            往返次數: 2,
-            碣文: 前證.碣文,
-        };
-        let 眾見 = 眾猴親見洞天 {
-            _洞: PhantomData,
-            _群: PhantomData,
-            碣文: 簾.洞天.石碣.楷書大字,
-        };
         let 餘局 = 搬搶餘局 {
             總搬動次數,
             器物歸屬: 歸屬,
             猴王手中所持件數: 0,
         };
         let 歸身 = 護.完好取出();
-        (歸身, 雙證, 眾見, 餘局)
+        (歸身, 餘局)
     };
 
     let mut 領行 = pin!(領行);

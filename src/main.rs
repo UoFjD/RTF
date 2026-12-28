@@ -3,6 +3,7 @@
 
 mod ch01;
 mod ch02;
+mod ch03;
 mod observer;
 
 use std::env;
@@ -12,14 +13,15 @@ use std::process;
 use ch01::oath::花果山群猴;
 use ch01::stone::{仙石, 清風, 群猴印};
 use ch01::waterfall::瀑布簾帷;
+use ch01::天庭舊檔;
 use observer::{觀層, 觀象台};
 
 fn 用法() {
     eprintln!("用法：xiyouji [回目或起訖] [-v | -vv | --raw]");
-    eprintln!("  回目   1、2、1-2 或略去不填（連讀第一、二回）");
-    eprintln!("  -v     於 stderr 附行間旁批，看一事來龍去脈");
-    eprintln!("  -vv    兼看本次演出實地動用之類型大小、協程與因果實據");
-    eprintln!("  --raw  兼附本次構建之編譯器版本、執行檔與源碼座標");
+    eprintln!("  回目   1、2、3、1-3 或略去不填（連讀第一至三回）");
+    eprintln!("  -v     於 stderr 附行間旁批");
+    eprintln!("  -vv    於 stderr 附本次演出之類型、大小與狀態記錄");
+    eprintln!("  --raw  於 stderr 附本次構建之編譯器、執行檔與源碼座標");
 }
 
 fn 解析回目(s: &str) -> Option<(u32, u32)> {
@@ -73,21 +75,20 @@ fn main() {
     }
 
     let (起回, 止回) = if 指定回.is_empty() {
-        (1, 2)
+        (1, 3)
     } else {
         let min_ch = 指定回.iter().map(|x| x.0).min().unwrap();
         let max_ch = 指定回.iter().map(|x| x.1).max().unwrap();
         (min_ch, max_ch)
     };
 
-    if 起回 < 1 || 止回 > 2 {
-        eprintln!("本書目下已成篇至第二回（第 1–2 回），尚不及第 {起回}..={止回} 回。");
+    if 起回 < 1 || 止回 > 3 {
+        eprintln!("本書目下已成篇至第三回（第 1–3 回），尚不及第 {起回}..={止回} 回。");
         process::exit(1);
     }
 
     let mut 觀 = 觀象台::開台(層, 起回, 止回);
 
-    // 回目只是讀者翻書的地方，天地只開闢一回
     let 仙石座標 = concat!(file!(), ":", line!());
     let 山頂仙石 = 仙石::<365, 24, 9, 8>::立於山巔();
     let 石高 = 山頂仙石.高寸;
@@ -98,6 +99,7 @@ fn main() {
     石卵.見風(清風, |石猴| {
         群猴印::召群(|群印| {
             let mut 群猴 = 花果山群猴::聚群(群印);
+            let mut 天庭檔: Vec<天庭舊檔> = Vec::new();
             瀑布簾帷::開闢山水(|mut 簾帷| {
                 let (悟空, 拱伏) = ch01::演第一回(
                     &mut 觀,
@@ -110,9 +112,13 @@ fn main() {
                         圍寸: 石圍,
                         大小: 石大小,
                     },
+                    &mut 天庭檔,
                 );
                 if 止回 >= 2 {
-                    ch02::演第二回(&mut 觀, 悟空, 拱伏, &mut 群猴, &mut 簾帷);
+                    let (悟空, 拱伏) = ch02::演第二回(&mut 觀, 悟空, 拱伏, &mut 群猴, &mut 簾帷);
+                    if 止回 >= 3 {
+                        ch03::演第三回(&mut 觀, 悟空, 拱伏, &mut 群猴, &mut 簾帷, &天庭檔);
+                    }
                 }
             });
         });

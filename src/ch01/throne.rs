@@ -1,4 +1,4 @@
-use crate::ch01::oath::{猴眾成員, 眾猴拱伏};
+use crate::ch01::oath::{猴眾成員, 被擄子姪, 眾猴拱伏};
 use crate::ch01::stone::{毫毛小猴, 法名, 石猴, 金光潛息, 無名};
 
 pub struct 祖師問難 {
@@ -16,6 +16,69 @@ pub struct 著衣裝束 {
     pub 上衣: &'static str,
     pub 腰絛: &'static str,
     pub 足靴: &'static str,
+}
+
+#[derive(Clone, Copy)]
+pub enum 棒形 {
+    初見巨柱,
+    兩丈碗口,
+    繡花針兒,
+    法天象地,
+}
+
+pub struct 如意金箍棒<const 斤重: u32> {
+    pub 名號: &'static str,
+    pub 形態: 棒形,
+    pub 長丈: f32,
+}
+
+impl<const 斤重: u32> 如意金箍棒<斤重> {
+    pub const fn 神珍出世(名號: &'static str) -> Self {
+        Self {
+            名號,
+            形態: 棒形::初見巨柱,
+            長丈: 2.2,
+        }
+    }
+
+    pub fn 隨心變細(&mut self) {
+        self.形態 = 棒形::兩丈碗口;
+        self.長丈 = 2.0;
+    }
+
+    pub fn 變繡花針(&mut self) {
+        self.形態 = 棒形::繡花針兒;
+        self.長丈 = 0.01;
+    }
+
+    pub fn 還復原形(&mut self) {
+        self.形態 = 棒形::初見巨柱;
+        self.長丈 = 2.0;
+    }
+
+    pub fn 法天象地(&mut self) {
+        self.形態 = 棒形::法天象地;
+        self.長丈 = 10_000.0;
+    }
+
+    pub fn 斤兩(&self) -> u32 {
+        斤重
+    }
+}
+
+pub enum 隨身兵器 {
+    赤手空拳,
+    混世大刀,
+    如意棒(如意金箍棒<13_500>),
+}
+
+impl 隨身兵器 {
+    pub fn 掣出金箍棒(&mut self) -> Option<&mut 如意金箍棒<13_500>> {
+        match self {
+            Self::如意棒(棒) => Some(棒),
+            _ => None,
+        }
+    }
 }
 
 pub struct 仙道本領 {
@@ -47,9 +110,15 @@ impl 師門禁約 {
     }
 }
 
+pub enum 場中猴影<'生, '群> {
+    毫毛所化(毫毛小猴<'生>),
+    舊日同類(被擄子姪<'群>),
+}
+
 pub struct 孫悟空<'生> {
     pub 本體: 石猴<'生, 金光潛息, 法名>,
     pub 裝束: 著衣裝束,
+    pub 兵器: 隨身兵器,
     pub 本領: Option<仙道本領>,
     pub 禁約: Option<師門禁約>,
 }
@@ -59,6 +128,7 @@ impl<'生> 孫悟空<'生> {
         Self {
             本體,
             裝束,
+            兵器: 隨身兵器::赤手空拳,
             本領: None,
             禁約: None,
         }
@@ -80,13 +150,33 @@ impl<'生> 孫悟空<'生> {
     }
 
     pub fn 立師門禁約(&mut self, 師承: &'static str) {
-        assert!(self.本領.is_some(), "祖師乃於學會本領之後方立此戒");
+        assert!(self.本領.is_some());
         self.禁約 = Some(師門禁約::叮嚀禁言(師承));
     }
 
     pub fn 使身外身法(&self, 數目: usize) -> Vec<毫毛小猴<'生>> {
         assert!(self.本領.as_ref().is_some_and(|b| b.毫毛數 == 84_000));
         self.本體.拔毫毛變小猴(數目)
+    }
+
+    pub fn 抖身收場中諸猴<'群>(
+        &mut self,
+        場中: Vec<場中猴影<'生, '群>>,
+    ) -> (usize, Vec<被擄子姪<'群>>) {
+        let mut 收回數 = 0usize;
+        let mut 收不上身者 = Vec::new();
+        for 影 in 場中 {
+            match 影 {
+                場中猴影::毫毛所化(毛) => {
+                    self.本體.收還一毛(毛);
+                    收回數 += 1;
+                }
+                場中猴影::舊日同類(子姪) => {
+                    收不上身者.push(子姪);
+                }
+            }
+        }
+        (收回數, 收不上身者)
     }
 
     pub fn 抖身收毫毛(&mut self, 毛猴: Vec<毫毛小猴<'生>>) -> usize {
