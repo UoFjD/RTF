@@ -16,6 +16,7 @@ pub struct 著衣裝束 {
     pub 上衣: &'static str,
     pub 腰絛: &'static str,
     pub 足靴: &'static str,
+    pub 外袍: Option<&'static str>,
 }
 
 #[derive(Clone, Copy)]
@@ -121,6 +122,7 @@ pub struct 孫悟空<'生> {
     pub 兵器: 隨身兵器,
     pub 本領: Option<仙道本領>,
     pub 禁約: Option<師門禁約>,
+    pub 仙籙: Option<&'static str>,
 }
 
 impl<'生> 孫悟空<'生> {
@@ -131,7 +133,12 @@ impl<'生> 孫悟空<'生> {
             兵器: 隨身兵器::赤手空拳,
             本領: None,
             禁約: None,
+            仙籙: None,
         }
+    }
+
+    pub fn 朝上唱喏(&self) -> &'static str {
+        "朝上唱個喏，道聲謝恩"
     }
 
     pub fn 習成仙道(&mut self, 口訣: &'static str, 變化數: u8, 觔斗里數: u32, 毫毛數: u32) {
