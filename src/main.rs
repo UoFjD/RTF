@@ -10,6 +10,7 @@ mod ch04;
 mod ch05;
 mod ch06;
 mod ch07;
+mod ch08;
 mod observer;
 
 use std::env;
@@ -27,7 +28,7 @@ use observer::{觀層, 觀象台};
 
 fn 用法() {
     eprintln!("用法：xiyouji [回目或起訖] [-v | -vv | --raw]");
-    eprintln!("  回目   1..=7、1-7 或略去不填（連讀第一至七回）");
+    eprintln!("  回目   1..=8、1-8 或略去不填（連讀第一至八回）");
     eprintln!("  -v     於 stderr 附行間旁批");
     eprintln!("  -vv    於 stderr 附本次演出之類型、大小與狀態記錄");
     eprintln!("  --raw  於 stderr 附本次構建之編譯器、執行檔與源碼座標");
@@ -84,15 +85,15 @@ fn main() {
     }
 
     let (起回, 止回) = if 指定回.is_empty() {
-        (1, 7)
+        (1, 8)
     } else {
         let min_ch = 指定回.iter().map(|x| x.0).min().unwrap();
         let max_ch = 指定回.iter().map(|x| x.1).max().unwrap();
         (min_ch, max_ch)
     };
 
-    if 起回 < 1 || 止回 > 7 {
-        eprintln!("本書目下已成篇至第七回（第 1–7 回），尚不及第 {起回}..={止回} 回。");
+    if 起回 < 1 || 止回 > 8 {
+        eprintln!("本書目下已成篇至第八回（第 1–8 回），尚不及第 {起回}..={止回} 回。");
         process::exit(1);
     }
 
@@ -176,12 +177,20 @@ fn main() {
                                         赤腳,
                                     );
                                     if 止回 >= 7 {
-                                        let _ = ch07::演第七回(
+                                        let (五行山, 拱伏) = ch07::演第七回(
                                             &mut 觀,
                                             受縛,
                                             拱伏,
                                             &mut 爐餘燼,
                                         );
+                                        if 止回 >= 8 {
+                                            let _ = ch08::演第八回(
+                                                &mut 觀,
+                                                五行山,
+                                                拱伏,
+                                                &mut 群猴,
+                                            );
+                                        }
                                     }
                                 }
                             }
