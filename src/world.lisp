@@ -14,6 +14,7 @@
    (衣物 :initarg :衣物 :initform nil :accessor 衣物)
    (案头 :initarg :案头 :initform nil :accessor 案头)
    (所读书目 :initarg :所读书目 :initform nil :accessor 所读书目)
+   (读书口风 :initarg :读书口风 :initform nil :accessor 读书口风)
    (体貌记认 :initarg :体貌记认 :initform nil :accessor 体貌记认)))
 
 (defclass 婢女 (世人)
@@ -129,8 +130,6 @@
 (defparameter *葫芦案卷* nil)
 
 (defparameter *雨村窗前特例方法* nil)
-(defparameter *黛玉改口方法* nil)
-(defparameter *门子识英莲方法* nil)
 
 ;;; ---------- 条件与未名之问 ----------
 
@@ -186,7 +185,7 @@
           :report "且作无名丫鬟"
           :未名))))
 
-;;; ---------- 通用函数：如何看取 与 认得否 ----------
+;;; ---------- 通用函数：如何看取 ----------
 
 (defgeneric 如何看取 (观者 对方)
   (:documentation "一人眼中，另一人是何等人物。"))
@@ -228,40 +227,6 @@
   (multiple-value-bind (说法 识记)
       (如何看取 雨村 女子)
     (values (eq 识记 :雨村窗前知己之识) 说法)))
-
-(defgeneric 认得否 (观者 所见)
-  (:documentation "一人见着另一人时，可还认得他原有来历。"))
-
-(defmethod 认得否 ((观者 世人) (所见 世人))
-  (values nil (format nil "~A只当眼前是~A，并不知其旧日根脚。" (称呼字面 观者) (身份 所见))))
-
-(defun 记住眉心一点痣 (沙弥 女娃)
-  "在葫芦庙里天天哄他顽耍的沙弥，牢牢记住了英莲眉心一点米粒大胭脂痣。"
-  (let* ((gf #'认得否)
-         (specs (list (sb-mop:intern-eql-specializer 沙弥)
-                      (sb-mop:intern-eql-specializer 女娃)))
-         (旧 (find-method gf nil specs nil)))
-    (when 旧
-      (remove-method gf 旧))
-    (let* ((幼时住处 (住处 女娃))
-           (幼时生父 (称呼字面 *甄士隐*))
-           (记认特征 (体貌记认 女娃))
-           (fn (compile nil
-                        (lambda (args next-methods)
-                          (declare (ignore next-methods))
-                          (let ((女 (second args)))
-                            (if (and (体貌记认 女)
-                                     (string= (体貌记认 女) 记认特征))
-                                (values t
-                                        (format nil "他就是当日~A~A老爷的女儿，小名英莲的；眉心原有~A，纵隔七八年也认得！"
-                                                幼时住处 幼时生父 记认特征))
-                                (values nil "模样对不上当日那一点记认。"))))))
-           (meth (make-instance 'standard-method
-                                :lambda-list '(观者 所见)
-                                :specializers specs
-                                :function fn)))
-      (add-method gf meth)
-      (setf *门子识英莲方法* meth))))
 
 ;;; ---------- 婢女扶正时的 CLOS 类变迁 ----------
 
@@ -319,39 +284,74 @@
                 when (member (car item) '(:灵河绛珠还泪 :神瑛侍者 :背面小字))
                   collect (list (car item) "霹雳一声，忘于半途，唯隐约记得似乎曾有此事。")))))
 
-;;; ---------- 黛玉答读书 ----------
+;;; ---------- 读书应答 ----------
 
-(defgeneric 答读书 (人 问者)
-  (:documentation "他人问及读书时，当事人当下如何作答。"))
-
-(defmethod 答读书 ((人 世人) 问者)
+(defun 答读书 (人 &optional 问者)
   (declare (ignore 问者))
-  (if (所读书目 人)
-      (format nil "刚念了~{~A~^、~}。" (所读书目 人))
-      "不过认几个字罢了。"))
+  (cond
+    ((null 人) "尚无人答。")
+    ((读书口风 人) (读书口风 人))
+    ((所读书目 人) (format nil "刚念了~{~A~^、~}。" (所读书目 人)))
+    (t "不过认几个字罢了。")))
 
-(defmethod 答读书 ((人 (eql nil)) 问者)
-  (declare (ignore 问者))
-  "尚无人答。")
+;;; ---------- 应天府公堂断案（门子留下的护官符与暗手） ----------
 
-(defun 黛玉改口认字 (黛玉)
-  "听见贾母说「不过认几个字罢了」之后，黛玉此后在荣府的口风便改了。"
-  (let* ((gf #'答读书)
-         (specs (list (sb-mop:intern-eql-specializer 黛玉)
-                      (find-class '世人)))
-         (旧 (find-method gf nil specs nil)))
-    (when 旧
-      (remove-method gf 旧))
-    (let* ((fn (compile nil
-                        (lambda (args next-methods)
-                          (declare (ignore args next-methods))
-                          "不曾读书，只上了一年学，些须认得几个字。")))
-           (meth (make-instance 'standard-method
-                                :lambda-list '(人 问者)
-                                :specializers specs
-                                :function fn)))
-      (add-method gf meth)
-      (setf *黛玉改口方法* meth))))
+(declaim (notinline 坐堂断案))
+
+(defun 坐堂断案 (官 &key 原告 被告 死者 所争人)
+  "应天府坐堂问案。依大清律发签拿人，据实究办。"
+  (let ((案卷 (list :问案官 (if (typep 官 '世人) (称呼字面 官) 官)
+                    :原告 原告
+                    :被告 被告
+                    :死者 死者
+                    :所争人 (if (typep 所争人 '世人) "争买之婢" 所争人)
+                    :处断 :发签拿凶犯家属拷问
+                    :文书 (format nil "着即发签，差公人立刻将~A一行人等拿来拷问，务获真凶！"
+                                  (or 被告 "凶犯")))))
+    (push 案卷 *葫芦案卷*)
+    案卷))
+
+(defun 门子暗装护官符 (顺袋护官符 顺袋暗手)
+  "门子在密室教完办法后，将《护官符》与扶鸾调停套在应天府公案上。"
+  (when (sb-int:encapsulated-p '坐堂断案 '护官符)
+    (sb-int:unencapsulate '坐堂断案 '护官符))
+  (sb-int:encapsulate
+   '坐堂断案
+   '护官符
+   (lambda (原断案 官 &key 原告 被告 死者 所争人)
+     (let* ((涉案文字 (format nil "~A" (or 被告 "")))
+            (涉护官符 (find-if (lambda (名头) (search 名头 涉案文字))
+                               '("贾府" "贾家" "荣国" "宁国" "金陵贾"
+                                 "史府" "史家" "金陵史"
+                                 "王府" "王家" "金陵王"
+                                 "薛家" "薛蟠" "薛公子" "金陵薛"))))
+       (if (and 顺袋护官符 顺袋暗手 涉护官符)
+           (let* ((官面人名 (cond
+                              ((search "薛" 涉案文字) "薛蟠")
+                              (t 涉案文字)))
+                  (官面文书
+                    (list :问案官 (if (typep 官 '世人) (称呼字面 官) 官)
+                          :原告 原告
+                          :被告 (list :名姓 官面人名 :官府籍册 :已报暴病身亡)
+                          :死者 死者
+                          :所争人 (when 所争人 "无名被拐丫头（拐子偷卖，归买主）")
+                          :处断 :扶鸾批夙孽·暴病了结
+                          :乩仙批语 (if 所争人
+                                        (format nil "死者~A与~A原系夙孽，今狭路相遇，~A已得无名之病被魂追索而死；其祸皆由拐子而起，除拐子按法处治外，断给烧埋银子了结。"
+                                                (or 死者 "苦主") 官面人名 官面人名)
+                                        (format nil "死者~A与~A原系夙孽，~A已得无名之病身亡；着亲族地方出保呈甘结，断给烧埋银子了结。"
+                                                (or 死者 "苦主") 官面人名 官面人名)))))
+             (push 官面文书 *葫芦案卷*)
+             官面文书)
+           (funcall 原断案 官 :原告 原告 :被告 被告 :死者 死者 :所争人 所争人))))))
+
+(defun 查应天府旧案 (人名)
+  "翻检应天府案牍库中关于某人的官面结果。"
+  (loop for 卷 in *葫芦案卷*
+        for 被告 = (getf 卷 :被告)
+        when (or (and (listp 被告) (search 人名 (or (getf 被告 :名姓) "")))
+                 (and (stringp 被告) (search 人名 被告)))
+          collect 卷))
 
 ;;; ---------- 封存已出口之辞 ----------
 
@@ -523,14 +523,8 @@
              (member *雨村窗前特例方法* (sb-mop:generic-function-methods #'如何看取)))
     (remove-method #'如何看取 *雨村窗前特例方法*)
     (setf *雨村窗前特例方法* nil))
-  (when (and *黛玉改口方法*
-             (member *黛玉改口方法* (sb-mop:generic-function-methods #'答读书)))
-    (remove-method #'答读书 *黛玉改口方法*)
-    (setf *黛玉改口方法* nil))
-  (when (and *门子识英莲方法*
-             (member *门子识英莲方法* (sb-mop:generic-function-methods #'认得否)))
-    (remove-method #'认得否 *门子识英莲方法*)
-    (setf *门子识英莲方法* nil)))
+  (when (sb-int:encapsulated-p '坐堂断案 '护官符)
+    (sb-int:unencapsulate '坐堂断案 '护官符)))
 
 (defun 布置姑苏初场 ()
   (清理旧时特例)
@@ -587,7 +581,8 @@
         *门子*
         (make-instance '世人
                        :身份 "葫芦庙小沙弥"
-                       :住处 "姑苏仁清巷葫芦庙")
+                       :住处 "姑苏仁清巷葫芦庙"
+                       :体貌记认 "曾日日哄那眉心有米粒大一点胭脂痣的甄家三岁女娃顽耍")
         *封肃* nil
         *冷子兴* nil
         *林如海* nil
@@ -620,6 +615,5 @@
         *案头荐书* nil
         *葫芦庙油锅* (list :所在 "仁清巷葫芦庙灶下" :状态 :尚凉))
 
-  (记住眉心一点痣 *门子* *英莲*)
   (玉转手至 *通灵宝玉* *茫茫大士* "青埂峰下茫茫大士")
   (push *通灵宝玉* (袖中物 *茫茫大士*)))
