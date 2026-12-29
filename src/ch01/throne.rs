@@ -116,6 +116,11 @@ pub enum 場中猴影<'生, '群> {
     舊日同類(被擄子姪<'群>),
 }
 
+pub struct 諸洞妖眾 {
+    pub 七十二洞妖王數: usize,
+    pub 獨角鬼王數: usize,
+}
+
 pub struct 孫悟空<'生> {
     pub 本體: 石猴<'生, 金光潛息, 法名>,
     pub 裝束: 著衣裝束,
@@ -123,6 +128,7 @@ pub struct 孫悟空<'生> {
     pub 本領: Option<仙道本領>,
     pub 禁約: Option<師門禁約>,
     pub 仙籙: Option<&'static str>,
+    pub 金丹葫蘆數: u8,
 }
 
 impl<'生> 孫悟空<'生> {
@@ -134,6 +140,7 @@ impl<'生> 孫悟空<'生> {
             本領: None,
             禁約: None,
             仙籙: None,
+            金丹葫蘆數: 0,
         }
     }
 
