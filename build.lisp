@@ -22,6 +22,7 @@
     (build-load "src/hui-02.lisp")
     (build-load "src/hui-03.lisp")
     (build-load "src/hui-04.lisp")
+    (build-load "src/hui-05.lisp")
     (build-load "src/main.lisp"))
   (sb-ext:save-lisp-and-die
    (namestring (merge-pathnames "honglou" root))

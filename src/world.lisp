@@ -15,7 +15,8 @@
    (案头 :initarg :案头 :initform nil :accessor 案头)
    (所读书目 :initarg :所读书目 :initform nil :accessor 所读书目)
    (读书口风 :initarg :读书口风 :initform nil :accessor 读书口风)
-   (体貌记认 :initarg :体貌记认 :initform nil :accessor 体貌记认)))
+   (体貌记认 :initarg :体貌记认 :initform nil :accessor 体貌记认)
+   (小名秘记 :initarg :小名秘记 :initform nil :accessor 小名秘记)))
 
 (defclass 婢女 (世人)
   ((主家 :initarg :主家 :initform nil :accessor 主家)
@@ -111,11 +112,26 @@
 (defparameter *薛蟠* nil)
 (defparameter *薛宝钗* nil)
 (defparameter *薛姨妈* nil)
+(defparameter *尤氏* nil)
+(defparameter *贾珍* nil)
+(defparameter *贾蓉* nil)
+(defparameter *秦氏* nil)
+(defparameter *晴雯* nil)
+(defparameter *秋纹* nil)
+(defparameter *麝月* nil)
+(defparameter *警幻仙姑* nil)
+(defparameter *贾元春* nil)
+(defparameter *史湘云* nil)
+(defparameter *妙玉* nil)
+(defparameter *巧姐* nil)
 
 (defparameter *通灵宝玉* nil)
 (defparameter *太虚幻境牌坊* "假作眞時眞亦假　無爲有處有還無")
 (defparameter *智通寺联* "身後有餘忘縮手　眼前無路想囘頭")
+(defparameter *孽海情天联* "厚地高天，堪叹古今情不尽；痴男怨女，可怜风月债难酬。")
+(defparameter *薄命司联* "春恨秋悲皆自惹，花容月貌为谁妍。")
 (defparameter *士隐梦记* nil)
+(defparameter *宝玉梦记* nil)
 (defparameter *僧人四句偈* nil)
 (defparameter *好了歌* nil)
 (defparameter *好了歌注* nil)
@@ -128,6 +144,13 @@
 (defparameter *昨夜传唤封肃* nil)
 (defparameter *护官符* nil)
 (defparameter *葫芦案卷* nil)
+(defparameter *春梦歌* nil)
+(defparameter *警幻仙姑赋* nil)
+(defparameter *薄命司* nil)
+(defparameter *金陵十二钗正册* nil)
+(defparameter *金陵十二钗副册* nil)
+(defparameter *金陵十二钗又副册* nil)
+(defparameter *红楼梦原稿* nil)
 
 (defparameter *雨村窗前特例方法* nil)
 
@@ -311,39 +334,126 @@
     (push 案卷 *葫芦案卷*)
     案卷))
 
+(defun 解析护官符名姓 (护官符纸面)
+  "从门子顺袋里的《护官符》字面，读出真正受庇护的族姓。"
+  (let ((行表 (cond
+                ((null 护官符纸面) nil)
+                ((stringp 护官符纸面) (list 护官符纸面))
+                ((listp 护官符纸面) 护官符纸面)
+                (t nil)))
+        (族姓 nil))
+    (flet ((记姓 (s)
+             (when (and (stringp s) (plusp (length s)))
+               (pushnew s 族姓 :test #'string=))))
+      (dolist (行 行表)
+        (let ((字面 (string-trim '(#\Space #\Tab #\Newline #\Return #\Ideographic_Space)
+                                 (format nil "~A" 行))))
+          (when (plusp (length 字面))
+            (when (or (search "贾" 字面) (search "白玉为堂" 字面)
+                      (search "荣国" 字面) (search "宁国" 字面))
+              (记姓 "贾"))
+            (when (or (search "史" 字面) (search "阿房宫" 字面))
+              (记姓 "史"))
+            (when (or (search "王" 字面) (search "白玉床" 字面))
+              (记姓 "王"))
+            (when (or (search "薛" 字面) (search "丰年" 字面) (search "大雪" 字面))
+              (记姓 "薛"))
+            (loop for 词尾 in '("府" "家" "族" "氏")
+                  for pos = (search 词尾 字面)
+                  when (and pos (>= pos 1))
+                    do (记姓 (subseq 字面 (1- pos) pos)))
+            (loop for 冠词 in '("金陵" "姑苏" "湖州" "维扬")
+                  for pos = (search 冠词 字面)
+                  when (and pos (< (+ pos (length 冠词)) (length 字面)))
+                    do (let ((后字 (subseq 字面 (+ pos (length 冠词))
+                                           (+ pos (length 冠词) 1))))
+                         (unless (member 后字 '("一" "二" "的" "人" "城") :test #'string=)
+                           (记姓 后字))))
+            (when (<= (length 字面) 2)
+              (记姓 (subseq 字面 0 1)))))))
+    (nreverse 族姓)))
+
+(defun 被告涉护官符否 (被告 受护族姓)
+  "依《护官符》读出的族姓，查被告是否属势家权门（不误伤王二、贾雨村等）。"
+  (when 受护族姓
+    (let* ((世人对象 (when (typep 被告 '世人) 被告))
+           (涉案文字 (if 世人对象
+                         (format nil "~A ~A ~A"
+                                 (称呼字面 世人对象)
+                                 (身份 世人对象)
+                                 (住处 世人对象))
+                         (format nil "~A" (or 被告 ""))))
+           (纯名 (if 世人对象 (称呼字面 世人对象) 涉案文字)))
+      (unless (or (search "雨村" 纯名) (search "贾化" 纯名))
+        (find-if
+         (lambda (姓)
+           (or
+            ;; 门户名号
+            (some (lambda (缀) (search (concatenate 'string 姓 缀) 涉案文字))
+                  '("府" "家" "族" "氏" "宅" "公子" "老爷" "太爷" "太太"
+                    "夫人" "奶奶" "小姐" "姑娘" "姐儿" "哥儿" "少爷"
+                    "豪奴" "家奴" "家人" "老家人"))
+            (search (concatenate 'string "金陵" 姓) 涉案文字)
+            (and (string= 姓 "贾")
+                 (or (search "荣国" 涉案文字) (search "宁国" 涉案文字)
+                     (search "荣府" 涉案文字) (search "宁府" 涉案文字)))
+            ;; 四大家族熟知名姓
+            (and (string= 姓 "贾")
+                 (some (lambda (名) (search 名 涉案文字))
+                       '("贾母" "贾政" "贾赦" "贾珍" "贾琏" "贾蓉" "贾宝玉" "宝玉"
+                         "贾兰" "贾环" "贾珠" "贾瑞" "贾芸" "贾元春" "迎春" "探春" "惜春")))
+            (and (string= 姓 "史")
+                 (some (lambda (名) (search 名 涉案文字))
+                       '("史太君" "史湘云" "史侯" "史鼎" "史鼐")))
+            (and (string= 姓 "王")
+                 (some (lambda (名) (search 名 涉案文字))
+                       '("王子腾" "王夫人" "王熙凤" "凤姐" "熙凤" "王仁")))
+            (and (string= 姓 "薛")
+                 (some (lambda (名) (search 名 涉案文字))
+                       '("薛蟠" "薛宝钗" "宝钗" "薛姨妈" "薛蝌" "薛宝琴" "薛文起")))
+            ;; 一般人名：以该姓起首（如「薛宝钗」「林黛玉」），且非「王二」「王老汉」等寻常百姓称谓
+            (and (plusp (length 纯名))
+                 (>= (length 纯名) 2)
+                 (string= 姓 (subseq 纯名 0 1))
+                 (not (search "百姓" 纯名))
+                 (not (search "老汉" 纯名))
+                 (let ((末字 (subseq 纯名 (1- (length 纯名)))))
+                   (not (and (= (length 纯名) 2)
+                             (member 末字 '("一" "二" "三" "四" "五" "六" "七" "八" "九" "十" "大" "小")
+                                     :test #'string=)))))))
+         受护族姓)))))
+
 (defun 门子暗装护官符 (顺袋护官符 顺袋暗手)
-  "门子在密室教完办法后，将《护官符》与扶鸾调停套在应天府公案上。"
+  "门子在密室教完办法后，依《护官符》纸面所记，将扶鸾调停套在应天府公案上。"
   (when (sb-int:encapsulated-p '坐堂断案 '护官符)
     (sb-int:unencapsulate '坐堂断案 '护官符))
-  (sb-int:encapsulate
-   '坐堂断案
-   '护官符
-   (lambda (原断案 官 &key 原告 被告 死者 所争人)
-     (let* ((涉案文字 (format nil "~A" (or 被告 "")))
-            (涉护官符 (find-if (lambda (名头) (search 名头 涉案文字))
-                               '("贾府" "贾家" "荣国" "宁国" "金陵贾"
-                                 "史府" "史家" "金陵史"
-                                 "王府" "王家" "金陵王"
-                                 "薛家" "薛蟠" "薛公子" "金陵薛"))))
-       (if (and 顺袋护官符 顺袋暗手 涉护官符)
-           (let* ((官面人名 (cond
-                              ((search "薛" 涉案文字) "薛蟠")
-                              (t 涉案文字)))
-                  (官面文书
-                    (list :问案官 (if (typep 官 '世人) (称呼字面 官) 官)
-                          :原告 原告
-                          :被告 (list :名姓 官面人名 :官府籍册 :已报暴病身亡)
-                          :死者 死者
-                          :所争人 (when 所争人 "无名被拐丫头（拐子偷卖，归买主）")
-                          :处断 :扶鸾批夙孽·暴病了结
-                          :乩仙批语 (if 所争人
-                                        (format nil "死者~A与~A原系夙孽，今狭路相遇，~A已得无名之病被魂追索而死；其祸皆由拐子而起，除拐子按法处治外，断给烧埋银子了结。"
-                                                (or 死者 "苦主") 官面人名 官面人名)
-                                        (format nil "死者~A与~A原系夙孽，~A已得无名之病身亡；着亲族地方出保呈甘结，断给烧埋银子了结。"
-                                                (or 死者 "苦主") 官面人名 官面人名)))))
-             (push 官面文书 *葫芦案卷*)
-             官面文书)
-           (funcall 原断案 官 :原告 原告 :被告 被告 :死者 死者 :所争人 所争人))))))
+  (let ((受护族姓 (解析护官符名姓 顺袋护官符)))
+    (when (and 受护族姓 顺袋暗手)
+      (sb-int:encapsulate
+       '坐堂断案
+       '护官符
+       (lambda (原断案 官 &key 原告 被告 死者 所争人)
+         (let* ((涉案文字 (format nil "~A" (or 被告 "")))
+                (涉护官符 (被告涉护官符否 被告 受护族姓)))
+           (if 涉护官符
+               (let* ((官面人名 (if (typep 被告 '世人)
+                                    (称呼字面 被告)
+                                    涉案文字))
+                      (官面文书
+                        (list :问案官 (if (typep 官 '世人) (称呼字面 官) 官)
+                              :原告 原告
+                              :被告 (list :名姓 官面人名 :官府籍册 :已报暴病身亡)
+                              :死者 死者
+                              :所争人 (when 所争人 "无名被拐丫头（拐子偷卖，归买主）")
+                              :处断 :扶鸾批夙孽·暴病了结
+                              :乩仙批语 (if 所争人
+                                            (format nil "死者~A与~A原系夙孽，今狭路相遇，~A已得无名之病被魂追索而死；其祸皆由拐子而起，除拐子按法处治外，断给烧埋银子了结。"
+                                                    (or 死者 "苦主") 官面人名 官面人名)
+                                            (format nil "死者~A与~A原系夙孽，~A已得无名之病身亡；着亲族地方出保呈甘结，断给烧埋银子了结。"
+                                                    (or 死者 "苦主") 官面人名 官面人名)))))
+                 (push 官面文书 *葫芦案卷*)
+                 官面文书)
+               (funcall 原断案 官 :原告 原告 :被告 被告 :死者 死者 :所争人 所争人))))))))
 
 (defun 查应天府旧案 (人名)
   "翻检应天府案牍库中关于某人的官面结果。"
@@ -461,6 +571,163 @@
     (setf (衣物 送者) (nthcdr (length 拨出) (衣物 送者)))
     (setf (衣物 受者) (append (衣物 受者) 拨出))))
 
+;;; ---------- 第五回：太虚幻境、薄命司与红楼曲稿 ----------
+
+(defclass 薄命判页 ()
+  ((册别 :initarg :册别 :reader 册别)
+   (页次 :initarg :页次 :reader 页次)
+   (画意 :initarg :画意 :reader 画意)
+   (判词 :initarg :判词 :reader 判词)
+   (所指符号 :initarg :所指符号 :initform nil :reader 所指符号)
+   (密记闭包 :initarg :密记闭包 :initform nil :reader 密记闭包)))
+
+(defclass 薄命簿册 ()
+  ((册名 :initarg :册名 :reader 册名)
+   (判页列表 :initarg :判页列表 :initform nil :accessor 判页列表)
+   (未启封余页 :initarg :未启封余页 :initform nil :reader 未启封余页)))
+
+(defclass 薄命司馆 ()
+  ((司名 :initarg :司名 :initform "薄命司" :reader 司名)
+   (楹联 :initarg :楹联 :reader 楹联)
+   (金陵三册 :initarg :金陵三册 :initform nil :accessor 金陵三册)
+   (各省封橱 :initarg :各省封橱 :initform nil :reader 各省封橱)))
+
+(defclass 仙曲 ()
+  ((曲名 :initarg :曲名 :reader 曲名)
+   (曲词 :initarg :曲词 :reader 曲词)
+   (所咏符号 :initarg :所咏符号 :initform nil :reader 所咏符号)))
+
+(defclass 红楼曲稿 ()
+  ((稿名 :initarg :稿名 :initform "《红楼梦》原稿" :reader 稿名)
+   (曲目 :initarg :曲目 :initform nil :accessor 曲目)
+   (副歌注 :initarg :副歌注 :initform "方欲再歌副歌，为宝玉所止，原辞未传于世。" :reader 副歌注)))
+
+(defmethod print-object ((obj 薄命判页) stream)
+  (print-unreadable-object (obj stream :type t :identity t)
+    (format stream "~A 第~D页" (册别 obj) (页次 obj))))
+
+(defmethod print-object ((obj 薄命簿册) stream)
+  (print-unreadable-object (obj stream :type t :identity t)
+    (format stream "~A（已启~D页）" (册名 obj) (length (判页列表 obj)))))
+
+(defmethod print-object ((obj 薄命司馆) stream)
+  (print-unreadable-object (obj stream :type t :identity t)
+    (format stream "~A" (司名 obj))))
+
+(defmethod print-object ((obj 仙曲) stream)
+  (print-unreadable-object (obj stream :type t :identity t)
+    (format stream "【~A】" (曲名 obj))))
+
+(defmethod print-object ((obj 红楼曲稿) stream)
+  (print-unreadable-object (obj stream :type t :identity t)
+    (format stream "~A（~D曲）" (稿名 obj) (length (曲目 obj)))))
+
+(define-condition 天机未泄 (condition)
+  ((页 :initarg :页 :reader 天机页)
+   (观者 :initarg :观者 :reader 天机观者))
+  (:report (lambda (c stream)
+             (format stream "~A翻看~S，凡眼尘躯，不解其中玄机。"
+                     (if (typep (天机观者 c) '世人) (称呼字面 (天机观者 c)) (天机观者 c))
+                     (天机页 c)))))
+
+(define-condition 泄漏天机 (condition)
+  ((册 :initarg :册 :reader 天机册)
+   (观者 :initarg :观者 :reader 天机观者))
+  (:report (lambda (c stream)
+             (format stream "~A犹欲再翻~A，恐泄漏天机。"
+                     (if (typep (天机观者 c) '世人) (称呼字面 (天机观者 c)) (天机观者 c))
+                     (册名 (天机册 c))))))
+
+(define-condition 曲听未解 (condition)
+  ((曲 :initarg :曲 :reader 所听之曲)
+   (听者 :initarg :听者 :reader 曲中听者))
+  (:report (lambda (c stream)
+             (format stream "~A听【~A】，只觉散漫无稽，唯声韵凄婉。"
+                     (if (typep (曲中听者 c) '世人) (称呼字面 (曲中听者 c)) (曲中听者 c))
+                     (曲名 (所听之曲 c))))))
+
+(define-condition 倦欲求卧 (condition)
+  ((曲稿 :initarg :曲稿 :reader 所演曲稿)
+   (听者 :initarg :听者 :reader 曲中听者))
+  (:report (lambda (c stream)
+             (format stream "~A朦胧恍惚，告醉求卧，不愿再听副歌。"
+                     (if (typep (曲中听者 c) '世人) (称呼字面 (曲中听者 c)) (曲中听者 c))))))
+
+(defun 查今世所映 (符号列表)
+  "在当今红尘世界里，逐一探看簿册或仙曲所指之人是否已现世、今在何处。"
+  (loop for sym in 符号列表
+        for 真实符号 = (or (find-symbol (symbol-name sym) '#:honglou) sym)
+        for val = (when (boundp 真实符号) (symbol-value 真实符号))
+        collect (if (typep val '世人)
+                    (list 真实符号 :已在书中 (称呼字面 val) :身份 (身份 val) :住处 (住处 val))
+                    (list 真实符号 :尚未入场或未降生 nil))))
+
+(defun 造判页 (册别 页次 画意 判词 所指符号)
+  (let ((闭 (lambda (&key 验今世)
+              (if 验今世
+                  (查今世所映 所指符号)
+                  (values 画意 判词)))))
+    (make-instance '薄命判页
+                   :册别 册别
+                   :页次 页次
+                   :画意 画意
+                   :判词 判词
+                   :所指符号 所指符号
+                   :密记闭包 闭)))
+
+(defun 翻看判页 (观者 页)
+  "世人翻看薄命司判页：凡眼只见画意与诗句，终究不解。"
+  (signal '天机未泄 :页 页 :观者 观者)
+  (values :不解 (画意 页) (判词 页)))
+
+(defun 细看簿册 (观者 簿册)
+  (loop for 页 in (判页列表 簿册)
+        collect (multiple-value-list (翻看判页 观者 页))))
+
+(defun 听曲 (曲稿 &optional 曲名)
+  "在现场重听《红楼梦》原稿中一曲或全十四首。"
+  (let ((选曲 (if 曲名
+                  (remove-if-not (lambda (q) (search 曲名 (曲名 q))) (曲目 曲稿))
+                  (曲目 曲稿))))
+    (dolist (q 选曲)
+      (format t "~&【~A】~%~{~A~%~}~%" (曲名 q) (曲词 q)))
+    (unless 曲名
+      (format t "~&（~A）~%" (副歌注 曲稿)))
+    选曲))
+
+(defmethod 重读 ((物 红楼曲稿))
+  (听曲 物))
+
+(defmethod 重读 ((物 仙曲))
+  (format t "~&【~A】~%~{~A~%~}—— 今世所映：~S~%"
+          (曲名 物) (曲词 物) (查今世所映 (所咏符号 物)))
+  (曲词 物))
+
+(defmethod 重读 ((物 薄命判页))
+  (format t "~&【~A 第~D页】~%画：~A~%判：~%~{  ~A~%~}今世所映：~S~%"
+          (册别 物) (页次 物) (画意 物) (判词 物)
+          (funcall (密记闭包 物) :验今世 t))
+  (判词 物))
+
+(defmethod 重读 ((物 薄命簿册))
+  (format t "~&=== ~A ===~%" (册名 物))
+  (dolist (页 (判页列表 物))
+    (重读 页))
+  (when (未启封余页 物)
+    (format t "~&（余页：~A）~%" (未启封余页 物)))
+  物)
+
+(defun 宝玉梦醒忘却前事 (梦记 梦中呼声)
+  (let ((曾见 (nreverse (犹记 梦记))))
+    (setf (已忘 梦记)
+          (loop for item in 曾见
+                collect (list (car item)
+                              (second item)
+                              "自迷津惊醒，落于太虚幻境，睁眼即忘。")))
+    (setf (犹记 梦记)
+          (when 梦中呼声
+            (list (list :梦中失声惊呼 梦中呼声 "迷津惊坠时唯一冲口而出之小名，连宝玉自己也不知何来。"))))))
+
 (defun 察看旧物 (对象)
   (cond
     ((typep 对象 '世人)
@@ -469,6 +736,11 @@
              (住处 对象) (银两 对象) (衣物 对象))
      (when (表字 对象)
        (format t "表字：~A~%" (表字 对象)))
+     (when (小名秘记 对象)
+       (multiple-value-bind (名 说明) (funcall (小名秘记 对象) :自问)
+         (if 名
+             (format t "小名：~A（~A）~%" 名 说明)
+             (format t "小名：~A~%" 说明))))
      (when (体貌记认 对象)
        (format t "记认：~A~%" (体貌记认 对象)))
      (when (所读书目 对象)
@@ -480,12 +752,19 @@
      (when (案头 对象)
        (format t "案头：~S~%" (案头 对象))))
     ((typep 对象 '梦中记)
-     (format t "~&=== 午梦残记 ===~%犹记得：~%~{  - ~S~%~}已忘去：~%~{  - ~S~%~}"
-             (犹记 对象) (已忘 对象)))
+     (format t "~&=== 午梦残记（~A） ===~%犹记得：~%~{  - ~S~%~}已忘去：~%~{  - ~S~%~}"
+             (称呼字面 (所梦之人 对象)) (犹记 对象) (已忘 对象)))
     ((typep 对象 '通灵玉)
      (format t "~&=== 通灵宝玉 ===~%正面：~A~%如今所在：~A~%经手人：~{~A~^ -> ~}~%背面：~S~%"
              (正面 对象) (如今所在 对象) (经手人 对象) (背面封存 对象)))
-    ((or (typep 对象 '诗笺) (typep 对象 '口信))
+    ((typep 对象 '薄命司馆)
+     (format t "~&=== ~A ===~%楹联：~A~%金陵三册：~{~A~^、~}~%封橱余省：~{~A~^、~}~%"
+             (司名 对象) (楹联 对象)
+             (mapcar #'册名 (金陵三册 对象))
+             (各省封橱 对象)))
+    ((or (typep 对象 '薄命簿册) (typep 对象 '薄命判页)
+         (typep 对象 '红楼曲稿) (typep 对象 '仙曲)
+         (typep 对象 '诗笺) (typep 对象 '口信))
      (重读 对象))
     ((functionp 对象)
      (multiple-value-bind (词 附) (funcall 对象)
@@ -513,7 +792,12 @@
     (format t "  *薛宝钗*     ~S  (住处: ~A)~%" *薛宝钗* (住处 *薛宝钗*)))
   (when *薛蟠*
     (format t "  *薛蟠*       ~S  (住处: ~A)~%" *薛蟠* (住处 *薛蟠*)))
-  (format t "~%手边旧物：*通灵宝玉* *士隐梦记* *僧人四句偈* *好了歌* *好了歌注* *中秋五律* *五鼓留话* *案头荐书* *葫芦庙油锅* *护官符* *葫芦案卷*~%")
+  (when *秦氏*
+    (format t "  *秦氏*       ~S  (小名外闻否: ~S, 住处: ~A)~%"
+            *秦氏* (not (null (funcall (小名秘记 *秦氏*) :自问))) (住处 *秦氏*)))
+  (when *晴雯*
+    (format t "  *晴雯*       ~S  (住处: ~A)~%" *晴雯* (住处 *晴雯*)))
+  (format t "~%手边旧物：*通灵宝玉* *士隐梦记* *宝玉梦记* *僧人四句偈* *好了歌* *好了歌注* *中秋五律* *五鼓留话* *案头荐书* *葫芦庙油锅* *护官符* *葫芦案卷* *薄命司* *金陵十二钗正册* *金陵十二钗副册* *金陵十二钗又副册* *红楼梦原稿*~%")
   (values))
 
 ;;; ---------- 世面初开 ----------
@@ -603,8 +887,21 @@
         *薛蟠* nil
         *薛宝钗* nil
         *薛姨妈* nil
+        *尤氏* nil
+        *贾珍* nil
+        *贾蓉* nil
+        *秦氏* nil
+        *晴雯* nil
+        *秋纹* nil
+        *麝月* nil
+        *警幻仙姑* nil
+        *贾元春* nil
+        *史湘云* nil
+        *妙玉* nil
+        *巧姐* nil
         *通灵宝玉* (造通灵宝玉)
         *士隐梦记* (make-instance '梦中记 :所梦之人 *甄士隐*)
+        *宝玉梦记* nil
         *僧人四句偈* nil
         *好了歌* nil
         *好了歌注* nil
@@ -613,6 +910,13 @@
         *中秋绝句* nil
         *五鼓留话* nil
         *案头荐书* nil
+        *春梦歌* nil
+        *警幻仙姑赋* nil
+        *薄命司* nil
+        *金陵十二钗正册* nil
+        *金陵十二钗副册* nil
+        *金陵十二钗又副册* nil
+        *红楼梦原稿* nil
         *葫芦庙油锅* (list :所在 "仁清巷葫芦庙灶下" :状态 :尚凉))
 
   (玉转手至 *通灵宝玉* *茫茫大士* "青埂峰下茫茫大士")
