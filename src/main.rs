@@ -12,6 +12,7 @@ mod ch06;
 mod ch07;
 mod ch08;
 mod ch09;
+mod ch10;
 mod observer;
 
 use std::env;
@@ -29,7 +30,7 @@ use observer::{觀層, 觀象台};
 
 fn 用法() {
     eprintln!("用法：xiyouji [回目或起訖] [-v | -vv | --raw]");
-    eprintln!("  回目   1..=9、1-9 或略去不填（連讀第一至九回）");
+    eprintln!("  回目   1..=10、1-10 或略去不填（連讀第一至十回）");
     eprintln!("  -v     於 stderr 附行間旁批");
     eprintln!("  -vv    於 stderr 附本次演出之類型、大小與狀態記錄");
     eprintln!("  --raw  於 stderr 附本次構建之編譯器、執行檔與源碼座標");
@@ -86,15 +87,15 @@ fn main() {
     }
 
     let (起回, 止回) = if 指定回.is_empty() {
-        (1, 9)
+        (1, 10)
     } else {
         let min_ch = 指定回.iter().map(|x| x.0).min().unwrap();
         let max_ch = 指定回.iter().map(|x| x.1).max().unwrap();
         (min_ch, max_ch)
     };
 
-    if 起回 < 1 || 止回 > 9 {
-        eprintln!("本書目下已成篇至第九回（第 1–9 回），尚不及第 {起回}..={止回} 回。");
+    if 起回 < 1 || 止回 > 10 {
+        eprintln!("本書目下已成篇至第十回（第 1–10 回），尚不及第 {起回}..={止回} 回。");
         process::exit(1);
     }
 
@@ -185,14 +186,18 @@ fn main() {
                                             &mut 爐餘燼,
                                         );
                                         if 止回 >= 8 {
-                                            let _ = ch08::演第八回(
-                                                &mut 觀,
-                                                五行山,
-                                                拱伏,
-                                                &mut 群猴,
-                                            );
+                                            let (_五行山, _拱伏, _行囊, 東行) =
+                                                ch08::演第八回(
+                                                    &mut 觀,
+                                                    五行山,
+                                                    拱伏,
+                                                    &mut 群猴,
+                                                );
                                             if 止回 >= 9 {
-                                                let _ = ch09::演第九回(&mut 觀);
+                                                let _法師 = ch09::演第九回(&mut 觀);
+                                                if 止回 >= 10 {
+                                                    let _ = ch10::演第十回(&mut 觀, &東行);
+                                                }
                                             }
                                         }
                                     }
