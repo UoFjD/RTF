@@ -6,13 +6,13 @@
   (format t "《红楼梦》· Common Lisp（SBCL）~%")
   (format t "已成卷目：~A~%~%" *当前回次*)
   (format t "用法：~%")
-  (format t "  honglou                  连读第一至五回（stdout）~%")
-  (format t "  honglou 1 | 2 | 3 | 4 | 5  按回点读，亦可连写如 honglou 4 5~%")
-  (format t "  honglou -v               随行读一点旁批（stderr）~%")
-  (format t "  honglou -vv              兼看演出中的现场实况（stderr）~%")
-  (format t "  honglou --repl           读完后留在方才那个 SBCL 现场~%")
-  (format t "  honglou --stop <节点>    演到半截停入 SBCL（梦玉、窗外、中秋、娇杏、冷子兴、问书、摔玉、葫芦案、梨香院、秦氏房中、薄命司、迷津）~%")
-  (format t "  honglou -h | --help      显示本说明~%"))
+  (format t "  honglou                     连读第一至六回（stdout）~%")
+  (format t "  honglou 1 | 2 | 3 | 4 | 5 | 6 按回点读，亦可连写如 honglou 5 6~%")
+  (format t "  honglou -v                  随行读一点旁批（stderr）~%")
+  (format t "  honglou -vv                 兼看演出中的现场实况（stderr）~%")
+  (format t "  honglou --repl              读完后留在方才那个 SBCL 现场~%")
+  (format t "  honglou --stop <节点>       演到半截停入 SBCL（梦玉、窗外、中秋、娇杏、冷子兴、问书、摔玉、葫芦案、梨香院、秦氏房中、薄命司、迷津、自鸣钟、玻璃炕屏）~%")
+  (format t "  honglou -h | --help         显示本说明~%"))
 
 (defun 解析停顿点 (词)
   (cond
@@ -28,7 +28,9 @@
     ((string= 词 "秦氏房中") '秦氏房中)
     ((string= 词 "薄命司") '薄命司)
     ((string= 词 "迷津") '迷津)
-    (t (format *error-output* "未认得停顿节点「~A」（可选：梦玉、窗外、中秋、娇杏、冷子兴、问书、摔玉、葫芦案、梨香院、秦氏房中、薄命司、迷津）。~%" 词)
+    ((string= 词 "自鸣钟") '自鸣钟)
+    ((string= 词 "玻璃炕屏") '玻璃炕屏)
+    (t (format *error-output* "未认得停顿节点「~A」（可选：梦玉、窗外、中秋、娇杏、冷子兴、问书、摔玉、葫芦案、梨香院、秦氏房中、薄命司、迷津、自鸣钟、玻璃炕屏）。~%" 词)
        (sb-ext:exit :code 2))))
 
 (defun 解析回号 (词)
@@ -38,6 +40,7 @@
     ((string= 词 "3") 3)
     ((string= 词 "4") 4)
     ((string= 词 "5") 5)
+    ((string= 词 "6") 6)
     (t nil)))
 
 (defun main ()
@@ -69,7 +72,7 @@
                (t
                 (format *error-output* "未知参数：~A（试 --help）~%" arg)
                 (sb-ext:exit :code 2))))
-    (setf 点读表 (if 点读表 (nreverse 点读表) '(1 2 3 4 5))
+    (setf 点读表 (if 点读表 (nreverse 点读表) '(1 2 3 4 5 6))
           *喧哗度* 喧哗
           *停顿点* 停点
           *静默过场* nil
@@ -81,7 +84,8 @@
             (2 (第二回 :若未演前卷则补之 t))
             (3 (第三回 :若未演前卷则补之 t))
             (4 (第四回 :若未演前卷则补之 t))
-            (5 (第五回 :若未演前卷则补之 t))))
+            (5 (第五回 :若未演前卷则补之 t))
+            (6 (第六回 :若未演前卷则补之 t))))
       (sb-int:broken-pipe ()
         (sb-ext:exit :code 0)))
     (when 进repl
@@ -89,13 +93,15 @@
        (format nil "—— 已演至 ~S，你仍留在方才那个现场（HONGLOU 包）。
 可试 (现况)、~A~A，或 (quit)。"
                *已演至*
-               (if (eq *已演至* :第五回已讫)
-                   "(察看旧物 *薄命司*)、(察看旧物 *红楼梦原稿*)、(察看旧物 *秦氏*)"
-                   "(察看旧物 *英莲*)、(察看旧物 *通灵宝玉*)、(重读 *中秋五律*)")
+               (cond
+                 ((eq *已演至* :第五回已讫) "(察看旧物 *薄命司*)、(察看旧物 *红楼梦原稿*)、(察看旧物 *秦氏*)")
+                 ((eq *已演至* :第六回已讫) "(如何论亲 *刘姥姥*)、(如何论亲 *王熙凤*)、(察看旧物 *王家连宗旧账*)")
+                 (t "(察看旧物 *英莲*)、(察看旧物 *通灵宝玉*)、(重读 *中秋五律*)"))
                (cond
                  ((eq *已演至* :第一回已讫) "、(续读第二回)")
                  ((eq *已演至* :第二回已讫) "、(续读第三回)")
                  ((eq *已演至* :第三回已讫) "、(续读第四回)")
                  ((eq *已演至* :第四回已讫) "、(续读第五回)")
+                 ((eq *已演至* :第五回已讫) "、(续读第六回)")
                  (t "")))))
     (sb-ext:exit :code 0)))
