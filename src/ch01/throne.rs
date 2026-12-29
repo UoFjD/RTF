@@ -129,6 +129,7 @@ pub struct 孫悟空<'生> {
     pub 禁約: Option<師門禁約>,
     pub 仙籙: Option<&'static str>,
     pub 金丹葫蘆數: u8,
+    pub 火眼金睛: bool,
 }
 
 impl<'生> 孫悟空<'生> {
@@ -141,6 +142,7 @@ impl<'生> 孫悟空<'生> {
             禁約: None,
             仙籙: None,
             金丹葫蘆數: 0,
+            火眼金睛: false,
         }
     }
 
