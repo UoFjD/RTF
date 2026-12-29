@@ -131,6 +131,17 @@
 (defparameter *周瑞家的* nil)
 (defparameter *平儿* nil)
 (defparameter *大姐儿* nil)
+(defparameter *金钏儿* nil)
+(defparameter *莺儿* nil)
+(defparameter *司棋* nil)
+(defparameter *侍书* nil)
+(defparameter *入画* nil)
+(defparameter *智能儿* nil)
+(defparameter *丰儿* nil)
+(defparameter *彩明* nil)
+(defparameter *茜雪* nil)
+(defparameter *秦钟* nil)
+(defparameter *焦大* nil)
 
 (defparameter *通灵宝玉* nil)
 (defparameter *太虚幻境牌坊* "假作眞時眞亦假　無爲有處有還無")
@@ -161,6 +172,10 @@
 (defparameter *玻璃炕屏* nil)
 (defparameter *自鸣钟* nil)
 (defparameter *王家连宗旧账* nil)
+(defparameter *冷香丸* nil)
+(defparameter *宫花匣* nil)
+(defparameter *分花单子* nil)
+(defparameter *送花路线* nil)
 
 (defparameter *雨村窗前特例方法* nil)
 
@@ -612,6 +627,10 @@
    (曲目 :initarg :曲目 :initform nil :accessor 曲目)
    (副歌注 :initarg :副歌注 :initform "方欲再歌副歌，为宝玉所止，原辞未传于世。" :reader 副歌注)))
 
+(defclass 宫花匣 ()
+  ((余花 :initarg :余花 :accessor 余花)
+   (送花行踪 :initarg :送花行踪 :initform nil :accessor 送花行踪)))
+
 (defmethod print-object ((obj 薄命判页) stream)
   (print-unreadable-object (obj stream :type t :identity t)
     (format stream "~A 第~D页" (册别 obj) (页次 obj))))
@@ -772,6 +791,13 @@
              (司名 对象) (楹联 对象)
              (mapcar #'册名 (金陵三册 对象))
              (各省封橱 对象)))
+    ((typep 对象 '宫花匣)
+     (format t "~&=== 宫制堆纱花匣 ===~%匣内尚余：~D 支~%周瑞家的沿途行踪：~%"
+             (length (余花 对象)))
+     (dolist (步 (送花行踪 对象))
+       (format t "  - 送与~A ~D 支（开匣见 ~D 支，取后余 ~D 支）~%"
+               (getf 步 :受花人) (getf 步 :枝数)
+               (getf 步 :送前匣余) (getf 步 :送后匣余))))
     ((or (typep 对象 '薄命簿册) (typep 对象 '薄命判页)
          (typep 对象 '红楼曲稿) (typep 对象 '仙曲)
          (typep 对象 '诗笺) (typep 对象 '口信))
@@ -811,8 +837,44 @@
     (format t "  *刘姥姥*     ~S  (银~D两, 住处: ~A)~%" *刘姥姥* (银两 *刘姥姥*) (住处 *刘姥姥*)))
   (when *王熙凤*
     (format t "  *王熙凤*     ~S  (银~D两, 住处: ~A)~%" *王熙凤* (银两 *王熙凤*) (住处 *王熙凤*)))
-  (format t "~%手边旧物：*通灵宝玉* *士隐梦记* *宝玉梦记* *僧人四句偈* *好了歌* *好了歌注* *中秋五律* *五鼓留话* *案头荐书* *葫芦庙油锅* *护官符* *葫芦案卷* *薄命司* *金陵十二钗正册* *金陵十二钗副册* *金陵十二钗又副册* *红楼梦原稿* *玻璃炕屏* *自鸣钟* *王家连宗旧账*~%")
+  (when *秦钟*
+    (format t "  *秦钟*       ~S  (住处: ~A)~%" *秦钟* (住处 *秦钟*)))
+  (when *焦大*
+    (format t "  *焦大*       ~S  (住处: ~A)~%" *焦大* (住处 *焦大*)))
+  (format t "~%手边旧物：*通灵宝玉* *士隐梦记* *宝玉梦记* *僧人四句偈* *好了歌* *好了歌注* *中秋五律* *五鼓留话* *案头荐书* *葫芦庙油锅* *护官符* *葫芦案卷* *薄命司* *金陵十二钗正册* *金陵十二钗副册* *金陵十二钗又副册* *红楼梦原稿* *玻璃炕屏* *自鸣钟* *王家连宗旧账* *冷香丸* *宫花匣* *分花单子*~%")
   (values))
+
+;;; ---------- 第七回：一匣十二支宫花与分花单子 ----------
+
+(defun 造宫花匣 ()
+  (make-instance '宫花匣
+                 :余花 '("堆纱宫花·一" "堆纱宫花·二" "堆纱宫花·三" "堆纱宫花·四"
+                         "堆纱宫花·五" "堆纱宫花·六" "堆纱宫花·七" "堆纱宫花·八"
+                         "堆纱宫花·九" "堆纱宫花·十" "堆纱宫花·十一" "堆纱宫花·十二")))
+
+(defun 送宫花 (匣 受花人 枝数)
+  "周瑞家的提着花匣沿路送去，真从匣中拨出几支，并记下开匣时匣内尚余几支。"
+  (let* ((送前 (length (余花 匣)))
+         (实拨 (min 枝数 送前))
+         (余下 (nthcdr 实拨 (余花 匣)))
+         (送后 (length 余下))
+         (人名 (if (typep 受花人 '世人) (称呼字面 受花人) (format nil "~A" 受花人)))
+         (一笔 (list :受花人 人名 :枝数 实拨 :送前匣余 送前 :送后匣余 送后)))
+    (setf (余花 匣) 余下
+          (送花行踪 匣) (append (送花行踪 匣) (list 一笔)))
+    (let ((旧账 (assoc 人名 *分花单子* :test #'string=)))
+      (if 旧账
+          (incf (cdr 旧账) 实拨)
+          (setf *分花单子* (append *分花单子* (list (cons 人名 实拨))))))
+    一笔))
+
+(defun 只看分花单子 ()
+  "只翻那张记明『谁得几支』的分花单子，不问先走哪一头。"
+  (format t "~&=== 分花单子（各人所得枝数） ===~%")
+  (dolist (项 *分花单子*)
+    (format t "  ~A：~D 支~%" (car 项) (cdr 项)))
+  (format t "（单子上只见迎春、探春、惜春、黛玉皆是二支；却不见开匣时余下几支。）~%")
+  *分花单子*)
 
 ;;; ---------- 第六回：同一门连宗远亲，各人怎样算 ----------
 
@@ -944,6 +1006,17 @@
         *周瑞家的* nil
         *平儿* nil
         *大姐儿* nil
+        *金钏儿* nil
+        *莺儿* nil
+        *司棋* nil
+        *侍书* nil
+        *入画* nil
+        *智能儿* nil
+        *丰儿* nil
+        *彩明* nil
+        *茜雪* nil
+        *秦钟* nil
+        *焦大* nil
         *通灵宝玉* (造通灵宝玉)
         *士隐梦记* (make-instance '梦中记 :所梦之人 *甄士隐*)
         *宝玉梦记* nil
@@ -965,6 +1038,10 @@
         *玻璃炕屏* nil
         *自鸣钟* nil
         *王家连宗旧账* nil
+        *冷香丸* nil
+        *宫花匣* nil
+        *分花单子* nil
+        *送花路线* nil
         *葫芦庙油锅* (list :所在 "仁清巷葫芦庙灶下" :状态 :尚凉))
 
   (玉转手至 *通灵宝玉* *茫茫大士* "青埂峰下茫茫大士")
