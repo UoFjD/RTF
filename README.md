@@ -10,7 +10,7 @@
 
 ## 试读与构建
 
-已有发行程序时，在项目根目录点读或连读第一至五回（`sources/xiyouji.txt` 第 1–261 行）：
+已有发行程序时，在项目根目录点读或连读第一至六回（`sources/xiyouji.txt` 第 1–300 行）：
 
 ```bash
 ./xiyouji 1
@@ -18,15 +18,16 @@
 ./xiyouji 3
 ./xiyouji 4
 ./xiyouji 5
-./xiyouji 1-5
+./xiyouji 6
+./xiyouji 1-6
 ```
 
 加 `-v`、`-vv`、`--raw` 可在 `stderr` 查看旁批、运行实据或本次构建产物信息：
 
 ```bash
-./xiyouji 5 -v
-./xiyouji 5 -vv
-./xiyouji 5 --raw
+./xiyouji 6 -v
+./xiyouji 6 -vv
+./xiyouji 6 --raw
 ```
 
 从源码构建（需 Rust Nightly，本目录固定在 `.toolchain/bin/`）：
