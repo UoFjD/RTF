@@ -181,7 +181,6 @@
 (defparameter *分花单子* nil)
 (defparameter *送花路线* nil)
 (defparameter *金锁* nil)
-(defparameter *莺儿多嘴* t)
 (defparameter *绛芸轩额* nil)
 
 (defparameter *雨村窗前特例方法* nil)
@@ -876,7 +875,9 @@
     (let ((旧账 (assoc 人名 *分花单子* :test #'string=)))
       (if 旧账
           (incf (cdr 旧账) 实拨)
-          (setf *分花单子* (append *分花单子* (list (cons 人名 实拨))))))
+          (push (cons 人名 实拨) *分花单子*)))
+    ;; 分花单子只按名姓归拢总数，不留先来后到的脚印
+    (setf *分花单子* (sort *分花单子* #'string< :key #'car))
     一笔))
 
 (defun 只看分花单子 ()
@@ -1058,7 +1059,6 @@
         *分花单子* nil
         *送花路线* nil
         *金锁* nil
-        *莺儿多嘴* t
         *绛芸轩额* nil
         *葫芦庙油锅* (list :所在 "仁清巷葫芦庙灶下" :状态 :尚凉))
 
